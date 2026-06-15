@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ordem de Serviço/Atividade</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <style>
+
+    #header { width: 100%; margin-bottom: 100px; }
+
+    .page-header { margin-bottom: 20px; }
+    
+    
+
+    .page-header .btn-container { margin-top: 40px; }
+
+    table { background: #fff; border-radius: 8px; overflow: hidden; }
+    th { background: #f0f0f0; font-weight: 600; text-align: center; }
+    td { vertical-align: middle; text-align: center; cursor: pointer; }
+
+    .badge-status { padding: 4px 8px; border-radius: 6px; font-size: 13px; font-weight: 600; color: #fff; }
+    .st-dig { background:#6c757d; }
+    .st-pen { background:#b33a3a; }
+    .st-agr { background:#aeb703; color:#111; }
+    .st-apr { background:#2d8a44; }
+
+    .modal-fullscreen { width: 100vw; height: 100vh; margin: 0; top: 0; left: 0; }
+  </style>
+</head>
+<body class="container-fluid py-3">
+
+  <div id="header"></div>
+
+  <div class="page-header">
+    <h4>Ordem de Serviço/Atividade</h4>
+
+    <div class="btn-container">
+      <button class="btn btn-success me-2" onclick="abrirNovaOrdem()">+ Novo</button>
+      <button class="btn btn-warning me-2" onclick="confirmarResetCodigo()">♻️ Reset Código</button>
+      <button class="btn btn-danger me-2" onclick="excluirSelecionados()">🗑 Excluir Selecionados</button>
+      <button class="btn btn-outline-success me-2" onclick="recarregarPagina()">🔄 Recarregar</button>
+      <button class="btn btn-outline-primary me-2">⚙️ Oper. Automatizadas</button>
+      <button class="btn btn-outline-success me-2">📦 Ver Estoque</button>
+      
+    </div>
+  </div>
+
+  <!-- TABELA -->
+  <table class="table table-bordered table-hover">
+    <thead>
+      <tr>
+        <th style="width:36px;"><input type="checkbox" id="selectAll"></th>
+        <th>Código</th>
+        <th>Aprovação</th>
+        <th>Tipo Atividade</th>
+        <th>Data Prevista</th>
+        <th>Notificação</th>
+        <th>Data Finalização</th>
+        <th>Talhão(s)</th>
+        <th>Ide. Res. (Sub tipo)</th>
+        <th>Equipe</th>
+        <th>Produtos</th>
+        <th>Área Total</th>
+        <th>Área Exec.</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+function escapeHtmlNoRegex(str){
+  if (!str) return '';
+  return String(str)
+      .replace(/&/g,"&amp;")
+      .replace(/</g,"&lt;")
+      .replace(/>/g,"&gt;")
+      .replace(/"/g,"&quot;")
+      .replace(/'/g,"&#39;");
+}
+
+function formatDateNoRegex(d){
+  if (!d) return '';
+  if (typeof d === 'string' && d.length === 10 && d.charAt(4)==='-' && d.charAt(7)==='-') 
+      return d.split('-').reverse().join('/');
+  let dt = new Date(d);
+  if (isNaN(dt)) return d;
+  return dt.toLocaleDateString();
+}
+
+/* 🚨 CORRIGIDO: "Novo" não navega mais, abre modal */
+function abrirNovaOrdem() {
+    abrirEdicao('novo');
+}
+
+function carregarHeader() {
+    fetch('header.html')
+      .then(r => r.text())
+      .then(html => document.getElementById('header').innerHTML = html);
+}
+
+function carregarOS() {
+    let lista = JSON.parse(localStorage.getItem('lista_os')) || [];
+    let tbody = document.querySelector('tbody');
+    tbody.innerHTML = '';
+
+    lista.sort((a,b) => Number(b.codigo) - Number(a.codigo));
+
+    lista.forEach(os => {
+        let badgeClass = {
+          DIG:"st-dig", PEN:"st-pen", AGR:"st-agr", APR:"st-apr"
+        }[os.aprovacao] || "st-pen";
+
+        let tr = document.createElement('tr');
+
+        tr.innerHTML = `
+            <td><input type="checkbox" class="chkOS" data-codigo="${os.codigo}"></td>
+            <td>${os.codigo}</td>
+            <td><span class="badge-status ${badgeClass}">${os.aprovacao||'PEN'}</span></td>
+            <td>${escapeHtmlNoRegex(os.tipo||'')}</td>
+            <td>${formatDateNoRegex(os.data)}</td>
+            <td>${os.notificacao ? '✔️' : ''}</td>
+            <td>${formatDateNoRegex(os.data_final)}</td>
+            <td>${os.talhoes || '-'}</td>
+            <td>${escapeHtmlNoRegex(os.subtipo||'')}</td>
+            <td>${escapeHtmlNoRegex(os.equipe||'')}</td>
+            <td>${escapeHtmlNoRegex(os.produto||'')}</td>
+            <td>${os.area_total||''}</td>
+            <td>${os.area_exec||''}</td>
+        `;
+
+        /* 🚀 Linha abre modal sem histórico */
+        tr.addEventListener('click', e => {
+            if (e.target.tagName === "INPUT") return;
+            abrirEdicao(os.codigo);
+        });
+
+        tbody.appendChild(tr);
+    });
+}
+
+function abrirEdicao(codigo) {
+    let iframe = document.getElementById('iframeEdicao');
+
+    if (codigo === "novo")
+        iframe.src = "ordem.html?novo=1";
+    else
+        iframe.src = "ordem.html?codigo=" + encodeURIComponent(codigo);
+
+    let modal = new bootstrap.Modal(document.getElementById('modalEdicao'));
+    modal.show();
+}
+
+function marcarTodos() {
+    let marcar = document.getElementById('selectAll').checked;
+    document.querySelectorAll('.chkOS').forEach(chk => chk.checked = marcar);
+}
+
+function excluirSelecionados() {
+    let lista = JSON.parse(localStorage.getItem('lista_os')) || [];
+    let selecionados = [...document.querySelectorAll('.chkOS:checked')]
+        .map(chk => chk.dataset.codigo);
+
+    if (!selecionados.length) return alert('Nenhuma ordem selecionada!');
+    if (!confirm('Deseja realmente excluir as ordens selecionadas?')) return;
+
+    lista = lista.filter(os => !selecionados.includes(String(os.codigo)));
+    localStorage.setItem('lista_os', JSON.stringify(lista));
+    carregarOS();
+}
+
+function recarregarPagina(){
+    carregarOS();
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('selectAll').addEventListener('change', marcarTodos);
+    carregarHeader();
+    carregarOS();
+});
+
+/* 🚀 Reset total do iframe ao fechar (remove histórico interno do iframe também) */
+document.addEventListener('hidden.bs.modal', function (event) {
+    if (event.target.id === "modalEdicao") {
+        document.getElementById('iframeEdicao').src = "about:blank";
+        carregarOS();
+    }
+});
+</script>
+
+<!-- MODAL COM IFRAME -->
+<div class="modal fade" id="modalEdicao" tabindex="-1">
+  <div class="modal-dialog modal-fullscreen">
+    <div class="modal-content">
+
+      <div class="modal-header">
+        <h5 class="modal-title">Editar Ordem de Serviço</h5>
+        <button class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body p-0">
+        <iframe id="iframeEdicao" style="width:100%; height:100%; border:none;"></iframe>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+function confirmarResetCodigo() {
+    let resposta = confirm("Tem certeza que deseja resetar a contagem do código?\n\nIsso NÃO apagará as Ordens, apenas reinicia a numeração.");
+
+    if (!resposta) return;
+
+    resetarContadorCodigo();
+}
+
+function resetarContadorCodigo() {
+    // Zera contador salvo
+    localStorage.removeItem("ultimo_codigo_os");
+
+    // Opcional: também pode corrigir inconsistências
+    let lista = JSON.parse(localStorage.getItem("lista_os")) || [];
+
+    if (lista.length > 0) {
+        // Recalcula maior código atual só para garantir segurança
+        let maior = Math.max(...lista.map(o => Number(o.codigo) || 0));
+        localStorage.setItem("ultimo_codigo_os", maior);
+    } else {
+        // Se não existir nenhuma OS, contador volta para zero
+        localStorage.setItem("ultimo_codigo_os", 0);
+    }
+
+    alert("Contagem reiniciada com sucesso!");
+}
+</script>
+
+</body>
+</html>

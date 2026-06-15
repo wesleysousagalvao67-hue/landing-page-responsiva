@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gestão de Culturas</title>
+
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <style>
+    main {
+      padding: 100px 20px;
+      background-color: #f3f4f6;
+      min-height: 100vh;
+    }
+
+    .page-title {
+      font-size: 1.4rem;
+      font-weight: bold;
+      color: #2f4f2f;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease-in-out;
+      font-size: 0.95rem;
+    }
+
+    .btn-novo { background-color: #16a34a; color: white; }
+    .btn-excluir { background-color: #dc2626; color: white; }
+    .btn-excluir:disabled { background-color: #e5e7eb !important; color: #374151 !important; cursor: not-allowed; }
+    .btn-recarregar { background-color: #e5e7eb; color: #374151; }
+    .btn-recarregar:hover { background-color: #d1d5db; }
+
+    .table-container {
+      background-color: white;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      overflow: hidden;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.95rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    th {
+      background-color: #f9fafb;
+      font-weight: 600;
+      color: #374151;
+    }
+
+    tr:hover td {
+      background-color: #f9f9f9;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 7px;
+      margin-top: 5px;
+      border: 1px solid #d1d5db;
+      border-radius: 5px;
+      background-color: #f9fafb;
+    }
+
+    .form-container {
+      display: none;
+      background-color: white;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      padding: 20px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px 25px;
+    }
+
+    label { font-weight: 600; margin-bottom: 5px; display: block; }
+    .form-grid input, .form-grid select {
+      padding: 8px;
+      width: 100%;
+      border-radius: 6px;
+      border: 1px solid #d1d5db;
+      background: #e9ecef;
+    }
+    #descricao {
+  margin-top: 4px;
+}
+
+    .msg-box {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: green;
+      padding: 18px 30px;
+      border-radius: 10px;
+      color: #fff;
+      font-size: 18px;
+      z-index: 9999;
+      opacity: 0;
+      pointer-events: none;
+      transition: .3s ease-in-out;
+    }
+    .msg-box.ativo { opacity: 1; pointer-events: auto; }
+    .msg-sucesso { background: green; }
+    .msg-editado { background: #0ea5e9; }
+    .msg-excluir { background: red; }
+    .msg-atualizado { background: #3b82f6; }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .modal-card {
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      width: 360px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+      text-align: center;
+    }
+  .campo-ativo {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 1px; /* distancia entre o texto e o checkbox */
+}
+.campo-ativo label {
+  margin: 0;
+}
+
+  </style>
+</head>
+
+<body>
+
+<div id="msgBox" class="msg-box"></div>
+<div id="header-container"></div>
+
+<main>
+  <div class="page-title"><i class="fas fa-seedling"></i> Culturas</div>
+
+  <div class="action-buttons" id="tabelaButtons">
+    <button class="btn-novo" id="btnNovo"><i class="fas fa-plus"></i> Novo</button>
+    <button class="btn-excluir" id="btnExcluirSelecionados" disabled><i class="fas fa-trash"></i> Excluir Selecionadas</button>
+    <button class="btn-recarregar" id="btnRecarregar"><i class="fas fa-rotate-right"></i> Recarregar</button>
+  </div>
+
+  <div class="table-container" id="culturasTabela">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:40px; text-align:center;"><input type="checkbox" id="checkAll"></th>
+          <th>Código<br><input type="text" class="filtro" data-col="1" placeholder="Filtrar..."></th>
+          <th>Descrição<br><input type="text" class="filtro" data-col="2" placeholder="Filtrar..."></th>
+          <th>Ativo<br><input type="text" class="filtro" data-col="3" placeholder="Filtrar..."></th>
+          <th>Cor<br><input type="text" class="filtro" data-col="4" placeholder="Filtrar..."></th>
+        </tr>
+      </thead>
+      <tbody id="culturasList"></tbody>
+    </table>
+  </div>
+
+  <div class="form-container" id="culturaForm">
+    <div class="action-buttons">
+      <button class="btn-novo" id="btnSalvar"><i class="fas fa-check"></i> Salvar</button>
+      <button class="btn-excluir" id="btnExcluir" style="display:none;"><i class="fas fa-trash"></i> Excluir</button>
+      <button class="btn-recarregar" id="btnCancelar"><i class="fas fa-rotate-left"></i> Cancelar</button>
+    </div>
+
+    <form id="formDados" class="form-grid">
+      <div><label>Código</label><input type="text" id="codigo"></div>
+      <div><label>Descrição</label><select id="descricao"></select></div>
+      <div style="display:flex; align-items:center; gap:10px;"><label>Ativo</label><input type="checkbox" id="ativo" checked></div>
+      <div><label>Cor</label><input type="color" id="cor"></div>
+    </form>
+  </div>
+</main>
+
+<div id="modalExcluir" class="modal-overlay" aria-hidden="true">
+  <div class="modal-card">
+    <h3 id="modalTitulo">Confirmar Exclusão</h3>
+    <p id="modalTexto">Tem certeza que deseja excluir?</p>
+
+    <div style="display:flex; justify-content:center; gap:10px; margin-top:10px;">
+      <button id="confirmarExcluir" class="btn-excluir" style="padding:8px 16px;">Excluir</button>
+      <button id="cancelarExcluir" style="background:#e5e7eb; padding:8px 16px; border-radius:6px;">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function mostrarMensagem(texto, classe = "msg-sucesso") {
+  const msg = document.getElementById("msgBox");
+  msg.className = "msg-box " + classe;
+  msg.textContent = texto;
+  msg.classList.add("ativo");
+  setTimeout(() => msg.classList.remove("ativo"), 2500);
+}
+
+function carregarCulturas() {
+  return JSON.parse(localStorage.getItem("culturas")) || [];
+}
+function salvarCulturas(lista) {
+  localStorage.setItem("culturas", JSON.stringify(lista));
+}
+function gerarProximoCodigo() {
+  const lista = carregarCulturas();
+  if (lista.length === 0) return "0001";
+  const codigos = lista.map(c => Number(c.codigo)).filter(n => !isNaN(n)).sort((a,b)=>a-b);
+  return (codigos[codigos.length - 1] + 1).toString().padStart(4, "0");
+}
+
+const listaBody = document.getElementById("culturasList");
+const tabela = document.getElementById("culturasTabela");
+const form = document.getElementById("culturaForm");
+const btnNovo = document.getElementById("btnNovo");
+const btnSalvar = document.getElementById("btnSalvar");
+const btnExcluirSelecionados = document.getElementById("btnExcluirSelecionados");
+const checkAll = document.getElementById("checkAll");
+const filtros = document.querySelectorAll(".filtro");
+const btnExcluir = document.getElementById("btnExcluir");
+const btnCancelar = document.getElementById("btnCancelar");
+
+let editIndex = null;
+const modal = document.getElementById("modalExcluir");
+const modalTexto = document.getElementById("modalTexto");
+const confirmarExcluir = document.getElementById("confirmarExcluir");
+const cancelarExcluir = document.getElementById("cancelarExcluir");
+let pendingSingleDelete = null;
+let pendingMultiDelete = null;
+
+/* ==================== POPULAR SELECT DE DESCRIÇÃO ==================== */
+const culturasAgricolas = [
+  "Soja","Milho","Arroz","Trigo","Cevada","Aveia","Sorgo","Milhete",
+  "Feijão carioca","Feijão preto","Feijão jalo","Feijão fradinho","Amendoim","Grão-de-bico","Ervilha",
+  "Algodão","Girassol","Mamona","Dendê",
+  "Abacaxi","Açaí","Banana","Caju","Coco","Goiaba","Laranja","Limão",
+  "Manga","Maracujá","Mamão","Uva","Ameixa","Pêssego","Caqui","Castanha-do-pará",
+  "Cupuaçu","Graviola",
+  "Tomate","Cenoura","Batata","Batata-doce","Alface","Cebola","Repolho",
+  "Beterraba","Pepino","Abóbora","Chuchu","Pimentão","Berinjela","Coentro","Salsa","Cebolinha",
+  "Cana-de-açúcar","Café","Cacau","Tabaco",
+  "Palmito","Tucumã","Pequi","Buriti","Babaçu","Araucária (pinhão)","Café conilon",
+  "Capim-elefante","Braquiária","Sorgo forrageiro","Milho forrageiro"
+];
+const selectDescricao = document.getElementById("descricao");
+culturasAgricolas.forEach(cultura => {
+  const option = document.createElement("option");
+  option.value = cultura;
+  option.textContent = cultura;
+  selectDescricao.appendChild(option);
+});
+
+/* ---------------- FUNÇÕES CRUD E TABELA ---------------- */
+function renderTabela() {
+  const data = carregarCulturas();
+  listaBody.innerHTML = "";
+  data.forEach((cultura, idx) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td style="text-align:center;"><input type="checkbox" class="checkItem" data-index="${idx}"></td>
+      <td>${cultura.codigo}</td>
+      <td>${cultura.descricao}</td>
+      <td>${cultura.ativo}</td>
+      <td><span style="display:inline-block;width:20px;height:20px;background:${cultura.cor};border:1px solid #ccc;"></span></td>
+    `;
+    tr.querySelector(".checkItem").addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      atualizarBotaoExcluir();
+      if (!ev.target.checked) checkAll.checked = false;
+    });
+    tr.addEventListener("click", (ev) => {
+      if (ev.target.type !== "checkbox") abrirEditar(idx);
+    });
+    listaBody.appendChild(tr);
+  });
+  checkAll.checked = false;
+  atualizarBotaoExcluir();
+  aplicarFiltros();
+}
+
+function atualizarBotaoExcluir() {
+  const any = document.querySelectorAll(".checkItem:checked").length > 0;
+  btnExcluirSelecionados.disabled = !any;
+}
+
+btnNovo.addEventListener("click", () => {
+  editIndex = null;
+  document.getElementById("formDados").reset();
+  document.getElementById("codigo").value = gerarProximoCodigo();
+  tabela.style.display = "none";
+  form.style.display = "block";
+  document.getElementById("tabelaButtons").style.display = "none";
+  btnExcluir.style.display = "none";
+});
+
+btnCancelar.addEventListener("click", () => {
+  form.style.display = "none";
+  tabela.style.display = "block";
+  document.getElementById("tabelaButtons").style.display = "flex";
+  btnExcluir.style.display = "none";
+});
+
+btnSalvar.addEventListener("click", () => {
+  const codigo = document.getElementById("codigo").value.trim();
+  const descricao = document.getElementById("descricao").value.trim();
+  const ativo = document.getElementById("ativo").checked ? "Sim" : "Não";
+  const cor = document.getElementById("cor").value;
+
+  if (!codigo && !descricao) return alert("Preencha ao menos Código ou Descrição.");
+
+  const lista = carregarCulturas();
+  const item = { codigo, descricao, ativo, cor };
+
+  if (editIndex !== null) {
+    lista[editIndex] = item;
+    mostrarMensagem("Editado com sucesso!", "msg-editado");
+  } else {
+    lista.push(item);
+    mostrarMensagem("Adicionado com sucesso!", "msg-sucesso");
+  }
+
+  salvarCulturas(lista);
+  renderTabela();
+  btnCancelar.click();
+});
+
+function abrirEditar(index) {
+  const lista = carregarCulturas();
+  const item = lista[index];
+  if (!item) return;
+  editIndex = index;
+
+  document.getElementById("codigo").value = item.codigo;
+  document.getElementById("descricao").value = item.descricao;
+  document.getElementById("ativo").checked = item.ativo === "Sim";
+  document.getElementById("cor").value = item.cor;
+
+  tabela.style.display = "none";
+  form.style.display = "block";
+  document.getElementById("tabelaButtons").style.display = "none";
+  btnExcluir.style.display = "inline-flex";
+}
+
+btnExcluir.addEventListener("click", () => {
+  if (editIndex === null) return;
+  pendingSingleDelete = editIndex;
+  pendingMultiDelete = null;
+  modalTexto.textContent = "Deseja realmente excluir esta cultura?";
+  abrirModal();
+});
+
+btnExcluirSelecionados.addEventListener("click", () => {
+  const selecionados = [...document.querySelectorAll(".checkItem:checked")].map(cb => Number(cb.dataset.index));
+  if (!selecionados.length) return;
+  pendingMultiDelete = selecionados;
+  pendingSingleDelete = null;
+  modalTexto.textContent = `Deseja excluir ${selecionados.length} item(s)?`;
+  abrirModal();
+});
+
+confirmarExcluir.addEventListener("click", () => {
+  let lista = carregarCulturas();
+  if (pendingSingleDelete !== null) {
+    lista.splice(pendingSingleDelete, 1);
+    mostrarMensagem("Excluído com sucesso!", "msg-excluir");
+    pendingSingleDelete = null;
+  }
+  if (pendingMultiDelete !== null) {
+    pendingMultiDelete.sort((a,b)=>b-a).forEach(idx => {
+      if (idx >= 0 && idx < lista.length) lista.splice(idx, 1);
+    });
+    mostrarMensagem("Itens excluídos com sucesso!", "msg-excluir");
+    pendingMultiDelete = null;
+  }
+  salvarCulturas(lista);
+  fecharModal();
+  renderTabela();
+  btnCancelar.click();
+});
+
+cancelarExcluir.addEventListener("click", () => {
+  pendingMultiDelete = null;
+  pendingSingleDelete = null;
+  fecharModal();
+});
+
+function aplicarFiltros() {
+  document.querySelectorAll("#culturasList tr").forEach(tr => {
+    let visible = true;
+    filtros.forEach(f => {
+      const col = Number(f.dataset.col);
+      const txt = f.value.toLowerCase().trim();
+      if (txt) {
+        const cellText = tr.children[col]?.innerText?.toLowerCase() || "";
+        if (!cellText.includes(txt)) visible = false;
+      }
+    });
+    tr.style.display = visible ? "" : "none";
+  });
+}
+filtros.forEach(f => f.addEventListener("input", aplicarFiltros));
+
+document.getElementById("btnRecarregar").addEventListener("click", () => {
+  mostrarMensagem("Atualizado com sucesso!", "msg-atualizado");
+  setTimeout(() => window.location.reload(), 700);
+});
+
+renderTabela();
+checkAll.addEventListener("change", () => {
+  const itens = document.querySelectorAll(".checkItem");
+  itens.forEach(cb => cb.checked = checkAll.checked);
+  atualizarBotaoExcluir();
+});
+
+/* ---------------- MODAL ---------------- */
+function abrirModal() {
+  modal.style.display = "flex";
+  setTimeout(() => modal.style.opacity = "1", 10);
+  modal.setAttribute("aria-hidden", "false");
+}
+
+function fecharModal() {
+  modal.style.opacity = "0";
+  setTimeout(() => modal.style.display = "none", 200);
+  modal.setAttribute("aria-hidden", "true");
+}
+</script>
+
+<script>
+fetch("header.html")
+  .then(r => r.text())
+  .then(html => document.getElementById("header-container").innerHTML = html)
+  .catch(err => console.error("Erro ao carregar header:", err));
+</script>
+
+</body>
+</html>

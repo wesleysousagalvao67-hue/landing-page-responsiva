@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Bico de Pulverização</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    /* --- Mantive o estilo visual que você já tinha --- */
+    main {
+      padding: 100px 20px;
+      background-color: #f3f4f6;
+      min-height: 100vh;
+    }
+
+    .page-title {
+      font-size: 1.25rem;
+      font-weight: bold;
+      color: #1f2937;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      align-items: center;
+    }
+
+    button {
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease-in-out;
+      font-size: 0.95rem;
+    }
+
+    .btn-novo { background-color: #16a34a; color: white; }
+    .btn-recarregar { background-color: #e5e7eb; color: #374151; }
+    .btn-recarregar:hover { background-color: #d1d5db; }
+    .btn-excluir-mult { background-color: #dc2626; color: white;}
+    .btn-excluir-mult:disabled { background-color: #f0f0f0; color: #9f9f9f; cursor: not-allowed;}
+    .btn-excluir-mult:disabled { opacity: 0.55; cursor: not-allowed; filter: saturate(0.7); }
+
+    .table-container {
+      background-color: white;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      overflow: hidden;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.95rem;
+    }
+
+    thead th {
+      text-align: left;
+      padding: 10px;
+      background-color: #f9fafb;
+      border-bottom: 1px solid #e5e7eb;
+      font-weight: 600;
+      color: #374151;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px;
+      border-bottom: 1px solid #e5e7eb;
+      vertical-align: middle;
+    }
+
+    /* checkbox column narrow */
+    th.chk-col, td.chk-col { width: 40px; text-align: center; }
+
+    tr:hover td { background-color: #f9f9f9; }
+
+    input[type="text"], select {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid #d1d5db;
+      border-radius: 5px;
+      background-color: #f9fafb;
+      font-size: 0.9rem;
+      box-sizing: border-box;
+    }
+
+    .form-container {
+      display: none;
+      background-color: white;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      padding: 20px;
+    }
+
+    .form-buttons { display: flex; gap: 10px; margin-bottom: 20px; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px 25px;
+    }
+
+    label { font-weight: 600; color: #374151; font-size: 0.9rem; display: block; margin-bottom: 5px; }
+
+    .form-grid input, .form-grid select {
+      width: 100%;
+      padding: 8px;
+      border-radius: 6px;
+      border: 1px solid #d1d5db;
+      background-color: #e9ecef;
+    }
+
+    /* Toast centralizado e variações */
+    .toast {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      color: white;
+      padding: 12px 20px;
+      border-radius: 8px;
+      opacity: 0;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      font-weight: 600;
+      z-index: 12000;
+      pointer-events: none;
+      min-width: 220px;
+      text-align: center;
+    }
+
+    .toast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); pointer-events: auto; }
+    .toast-success { background-color: #16a34a; } /* verde */
+    .toast-error   { background-color: #dc2626; } /* vermelho */
+
+    /* ===== MODAL (ESTILO B - título simples centralizado, caixa branca) ===== */
+    .modal-bg {
+      display: none;              /* toggled via JS */
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      align-items: center;
+      justify-content: center;
+      z-index: 11000;
+    }
+
+    .modal-card {
+      background: #fff;
+      padding: 22px 22px;
+      border-radius: 10px;
+      width: 360px;
+      max-width: calc(100% - 32px);
+      box-shadow: 0 8px 28px rgba(0,0,0,0.18);
+      text-align: center;
+    }
+
+    .modal-card h3 { margin: 0 0 12px 0; font-size: 1.05rem; color: #111827; font-weight: 700; }
+    .modal-card p { margin: 0 0 18px 0; color: #374151; }
+    .modal-actions { display:flex; justify-content:center; gap:12px; }
+    .modal-actions .btn-excluir { padding:8px 16px; border-radius:8px; background:#dc2626; color:#fff; border:none; }
+    .modal-actions .btn-cancelar { padding:8px 16px; border-radius:8px; background:#d1d5db; color:#111; border:none; }
+
+    @media (max-width:420px) {
+      .modal-card { width: 92%; padding: 16px; }
+    }
+
+    /* Botão salvar → verde */
+.btn-salvar {
+  background-color: #16a34a;  /* verde */
+  color: white;
+}
+
+/* Botão excluir → vermelho */
+.btn-excluir {
+  background-color: #dc2626; /* vermelho */
+  color: white;
+}
+
+
+    .btn-salvar:hover {
+  background-color: #15803d;
+}
+
+.btn-excluir:hover {
+  background-color: #b91c1c;
+}
+
+  </style>
+</head>
+<body>
+  <div id="header"></div>
+
+  <main>
+    <div class="page-title"><i class="fas fa-droplet"></i> Bico de Pulverização</div>
+
+    <div class="action-buttons" id="tabelaButtons">
+      <button class="btn-novo" id="btnNovo"><i class="fas fa-plus"></i> Novo</button>
+      <button class="btn-excluir-mult" id="btnExcluirSelecionados" disabled><i class="fas fa-trash"></i> Excluir Selecionados</button>
+      <button class="btn-recarregar" id="btnRecarregar"><i class="fas fa-rotate-right"></i> Recarregar</button>
+    </div>
+
+    <div class="table-container" id="bicoTabela">
+      <table>
+        <thead>
+          <tr>
+            <th class="chk-col"><input type="checkbox" id="checkAll" aria-label="Selecionar todos"></th>
+            <th>Código<br><input type="text" class="filter-input" data-col="1" placeholder="Filtrar..."></th>
+            <th>Descrição<br><input type="text" class="filter-input" data-col="2" placeholder="Filtrar..."></th>
+            <th>Tipo de Bico<br><input type="text" class="filter-input" data-col="3" placeholder="Filtrar..."></th>
+            <th>Ângulo<br><input type="text" class="filter-input" data-col="4" placeholder="Filtrar..."></th>
+            <th>Ativo<br><input type="text" class="filter-input" data-col="5" placeholder="Filtrar..."></th>
+          </tr>
+        </thead>
+        <tbody id="bicoList"></tbody>
+      </table>
+    </div>
+
+    <!-- FORM -->
+    <div class="form-container" id="bicoForm" aria-hidden="true">
+      <div class="form-buttons">
+        <button class="btn-salvar" id="btnSalvar"><i class="fas fa-check"></i> Salvar</button>
+        <button class="btn-excluir" id="btnExcluir" style="display:none"><i class="fas fa-trash"></i> Excluir</button>
+        <button class="btn-cancelar" id="btnCancelar"><i class="fas fa-rotate-left"></i> Cancelar / Ver lista</button>
+      </div>
+
+      <form id="formDados" class="form-grid" onsubmit="return false;">
+        <div>
+          <label>Código</label>
+          <input type="text" id="codigo" readonly>
+        </div>
+        <div>
+          <label>Descrição</label>
+          <input type="text" id="descricao">
+        </div>
+        <div>
+          <label>Tipo de Bico</label>
+          <select id="tipoBico">
+            <option value="">Selecione...</option>
+            <option>Leque</option>
+            <option>Cone Cheio</option>
+            <option>Cone Vazio</option>
+            <option>Bico Duplo</option>
+            <option>Barra</option>
+          </select>
+        </div>
+        <div>
+          <label>Ângulo</label>
+          <input type="text" id="angulo">
+        </div>
+        <div style="grid-column: 1 / -1;">
+          <label>Ativo</label>
+          <input type="text" id="ativo">
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" aria-hidden="true"></div>
+
+  <!-- Modal confirm (igual ao das máquinas) -->
+  <div class="modal-bg" id="modalConfirm" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <h3 id="modalTitle">Confirmar Exclusão</h3>
+      <p id="modalMessage">Tem certeza que deseja excluir este(s) item(ns)?</p>
+      <div class="modal-actions">
+        <button id="modalConfirmBtn" class="btn-excluir">Excluir</button>
+        <button id="modalCancelBtn" class="btn-cancelar">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Carregar header.html se existir (mantido)
+    fetch("header.html")
+      .then(r => r.text())
+      .then(data => document.getElementById("header").innerHTML = data)
+      .catch(()=>{});
+
+    // ELEMENTOS
+    const listaEl = document.getElementById("bicoList");
+    const tabela = document.getElementById("bicoTabela");
+    const form = document.getElementById("bicoForm");
+    const btnNovo = document.getElementById("btnNovo");
+    const btnCancelar = document.getElementById("btnCancelar");
+    const btnSalvar = document.getElementById("btnSalvar");
+    const btnExcluir = document.getElementById("btnExcluir");
+    const btnExcluirSelecionados = document.getElementById("btnExcluirSelecionados");
+    const btnRecarregar = document.getElementById("btnRecarregar");
+    const checkAll = document.getElementById("checkAll");
+    const filtros = document.querySelectorAll(".filter-input");
+    const toastEl = document.getElementById("toast");
+
+    // modal
+    const modalBg = document.getElementById("modalConfirm");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalMessage = document.getElementById("modalMessage");
+    const modalConfirmBtn = document.getElementById("modalConfirmBtn");
+    const modalCancelBtn = document.getElementById("modalCancelBtn");
+
+    // dados
+    let bicos = JSON.parse(localStorage.getItem("bicos") || "[]");
+    let linhaEditandoIndex = null; // índice no array bicos
+    let callbackOnConfirm = null;
+
+    /* ---------- RENDER DA TABELA ---------- */
+    function renderTabela() {
+      listaEl.innerHTML = "";
+
+      bicos.forEach((b, index) => {
+        const tr = document.createElement("tr");
+
+        // checkbox cell
+        const tdChk = document.createElement("td");
+        tdChk.className = "chk-col";
+        const chk = document.createElement("input");
+        chk.type = "checkbox";
+        chk.className = "row-check";
+        chk.dataset.index = index;
+        tdChk.appendChild(chk);
+        tr.appendChild(tdChk);
+
+        // restante das células
+        const tdCodigo = document.createElement("td");
+        tdCodigo.textContent = b.codigo;
+        tr.appendChild(tdCodigo);
+
+        const tdDesc = document.createElement("td");
+        tdDesc.textContent = b.descricao;
+        tr.appendChild(tdDesc);
+
+        const tdTipo = document.createElement("td");
+        tdTipo.textContent = b.tipoBico;
+        tr.appendChild(tdTipo);
+
+        const tdAng = document.createElement("td");
+        tdAng.textContent = b.angulo;
+        tr.appendChild(tdAng);
+
+        const tdAtivo = document.createElement("td");
+        tdAtivo.textContent = b.ativo;
+        tr.appendChild(tdAtivo);
+
+        // clique na linha abre edição, exceto quando clicar no checkbox
+        tr.addEventListener("click", (e) => {
+          if (e.target.tagName === "INPUT") return; // ignora checkbox
+          editarBico(index);
+        });
+
+        listaEl.appendChild(tr);
+      });
+
+      // attach handlers for checkboxes
+      attachRowCheckHandlers();
+      updateCheckAllState();
+      atualizarEstadoExcluirSelecionados();
+    }
+
+    // reatribui handlers e data-index quando necessário
+    function attachRowCheckHandlers() {
+      document.querySelectorAll(".row-check").forEach(cb => {
+        cb.removeEventListener("change", onRowCheckChange); // safe remove
+        cb.addEventListener("change", onRowCheckChange);
+      });
+    }
+
+    function onRowCheckChange() {
+      updateCheckAllState();
+      atualizarEstadoExcluirSelecionados();
+    }
+
+    function updateCheckAllState() {
+      const checks = Array.from(document.querySelectorAll(".row-check"));
+      if (checks.length === 0) {
+        checkAll.checked = false;
+        checkAll.indeterminate = false;
+        return;
+      }
+      const allChecked = checks.every(c => c.checked);
+      const someChecked = checks.some(c => c.checked);
+      checkAll.checked = allChecked;
+      checkAll.indeterminate = !allChecked && someChecked;
+    }
+
+    function atualizarEstadoExcluirSelecionados() {
+      const algum = document.querySelectorAll(".row-check:checked").length > 0;
+      btnExcluirSelecionados.disabled = !algum;
+    }
+
+    /* ---------- FILTROS ---------- */
+    filtros.forEach(input => {
+      input.addEventListener("input", () => {
+        const col = Number(input.dataset.col);
+        const value = input.value.toLowerCase().trim();
+        document.querySelectorAll("#bicoList tr").forEach(tr => {
+          const cell = tr.cells[col];
+          if (!cell) return;
+          const text = cell.textContent.toLowerCase();
+          tr.style.display = text.includes(value) ? "" : "none";
+        });
+      });
+    });
+
+    /* ---------- GERA CÓDIGO PRÓXIMO (somente no UI - salva ao clicar Salvar) ---------- */
+    function gerarProximoCodigo() {
+      // procura maior código numérico nos bicos
+      let maior = 0;
+      bicos.forEach(b => {
+        const n = parseInt(b.codigo, 10);
+        if (!isNaN(n) && n > maior) maior = n;
+      });
+      return String(maior + 1).padStart(4, "0");
+    }
+
+    /* ---------- CONTROLES: Novo / Cancelar / Salvar ---------- */
+    btnNovo.addEventListener("click", () => {
+      linhaEditandoIndex = null;
+      form.style.display = "block";
+      tabela.style.display = "none";
+      document.getElementById("tabelaButtons").style.display = "none";
+      document.getElementById("formDados").reset();
+
+      // gerar o código e preencher (readonly)
+      document.getElementById("codigo").value = gerarProximoCodigo();
+      // mostrar botão excluir apenas quando editar (mantemos escondido)
+      btnExcluir.style.display = "none";
+      // focus descrição
+      setTimeout(()=> document.getElementById("descricao").focus(), 100);
+    });
+
+    btnCancelar.addEventListener("click", () => {
+      form.style.display = "none";
+      tabela.style.display = "block";
+      document.getElementById("tabelaButtons").style.display = "flex";
+      linhaEditandoIndex = null;
+      document.getElementById("formDados").reset();
+    });
+
+    btnSalvar.addEventListener("click", () => {
+      const codigo = document.getElementById("codigo").value.trim();
+      const descricao = document.getElementById("descricao").value.trim();
+      const tipoBico = document.getElementById("tipoBico").value.trim();
+      const angulo = document.getElementById("angulo").value.trim();
+      const ativo = document.getElementById("ativo").value.trim();
+
+      if (!codigo || !descricao || !tipoBico) {
+        mostrarToast("Preencha os campos obrigatórios!", "error");
+        return;
+      }
+
+      const novo = { codigo, descricao, tipoBico, angulo, ativo };
+
+      if (linhaEditandoIndex !== null) {
+        // editar existente
+        bicos[linhaEditandoIndex] = novo;
+        salvarDados();
+        mostrarToast("Bico atualizado!", "success");
+      } else {
+        // adicionar novo
+        bicos.push(novo);
+        salvarDados();
+        mostrarToast("Bico adicionado!", "success");
+      }
+
+      // voltar para lista
+      btnCancelar.click();
+      renderTabela();
+    });
+
+    /* ---------- EDITAR ---------- */
+    function editarBico(index) {
+      linhaEditandoIndex = index;
+      const b = bicos[index];
+      if (!b) return;
+      // exibir form
+      form.style.display = "block";
+      tabela.style.display = "none";
+      document.getElementById("tabelaButtons").style.display = "none";
+
+      document.getElementById("codigo").value = b.codigo;
+      document.getElementById("descricao").value = b.descricao;
+      document.getElementById("tipoBico").value = b.tipoBico;
+      document.getElementById("angulo").value = b.angulo;
+      document.getElementById("ativo").value = b.ativo;
+
+      // mostrar botão excluir (apenas no editar)
+      btnExcluir.style.display = "inline-block";
+    }
+
+    /* ---------- EXCLUIR (botão único dentro do form) ---------- */
+    btnExcluir.addEventListener("click", () => {
+      if (linhaEditandoIndex === null) return;
+      abrirModal({
+        title: "Excluir Registro",
+        message: "Tem certeza que deseja excluir este registro?",
+        onConfirm: () => {
+          bicos.splice(linhaEditandoIndex, 1);
+          salvarDados();
+          renderTabela();
+          mostrarToast("Registro excluído", "error");
+          btnCancelar.click();
+        }
+      });
+    });
+
+    /* ---------- EXCLUIR SELECIONADOS (botão acima) ---------- */
+    btnExcluirSelecionados.addEventListener("click", () => {
+      const sel = Array.from(document.querySelectorAll(".row-check:checked"))
+        .map(cb => Number(cb.dataset.index));
+      if (!sel.length) return;
+
+      abrirModal({
+        title: "Excluir Selecionados",
+        message: `Deseja excluir ${sel.length} registro(s)?`,
+        onConfirm: () => {
+          // sort desc e remover
+          sel.sort((a,b)=>b-a).forEach(i => bicos.splice(i,1));
+          salvarDados();
+          renderTabela();
+          mostrarToast("Registros excluídos", "error");
+        }
+      });
+    });
+
+    /* ---------- SELECIONAR TODOS ---------- */
+    checkAll.addEventListener("change", (e) => {
+      const checked = e.target.checked;
+      document.querySelectorAll(".row-check").forEach(cb => cb.checked = checked);
+      atualizarEstadoExcluirSelecionados();
+      updateCheckAllState();
+    });
+
+    /* ---------- MODAL: abrir / fechar / confirmar ---------- */
+    function abrirModal({ title="Confirmar Exclusão", message="Tem certeza?", onConfirm=null }) {
+      modalTitle.textContent = title;
+      modalMessage.textContent = message;
+      callbackOnConfirm = onConfirm;
+      modalBg.style.display = "flex";
+      modalBg.setAttribute("aria-hidden","false");
+      modalConfirmBtn.focus();
+    }
+
+    function fecharModal() {
+      callbackOnConfirm = null;
+      modalBg.style.display = "none";
+      modalBg.setAttribute("aria-hidden","true");
+    }
+
+    modalConfirmBtn.addEventListener("click", () => {
+      if (typeof callbackOnConfirm === "function") callbackOnConfirm();
+      fecharModal();
+    });
+    modalCancelBtn.addEventListener("click", fecharModal);
+    modalBg.addEventListener("click", (e) => { if (e.target === modalBg) fecharModal(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && modalBg.style.display === "flex") fecharModal(); });
+
+    /* ---------- TOAST ---------- */
+    let toastTimer = null;
+    function mostrarToast(msg, tipo = "success") {
+      clearTimeout(toastTimer);
+      toastEl.textContent = msg;
+      toastEl.className = "toast " + (tipo === "error" ? "toast-error" : "toast-success");
+      toastEl.classList.add("show");
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
+    }
+
+    /* ---------- STORAGE ---------- */
+    function salvarDados() {
+      localStorage.setItem("bicos", JSON.stringify(bicos));
+    }
+
+    function carregarDados() {
+      bicos = JSON.parse(localStorage.getItem("bicos") || "[]");
+      renderTabela();
+    }
+
+    /* ---------- RECARREGAR ---------- */
+    btnRecarregar.addEventListener("click", () => {
+      // recarrega dados do storage
+      carregarDados();
+      mostrarToast("Página recarregada", "success");
+    });
+
+    /* ---------- INICIALIZAÇÃO ---------- */
+    window.addEventListener("load", () => {
+      carregarDados();
+      // segurança: delega clicks nas linhas já tratados em render
+    });
+
+    /* --------------------
+       Observações técnicas traduzidas (do comentário que você pediu):
+       - Mantive funções pequenas e independentes (renderTabela, attachRowCheckHandlers, salvarDados).
+       - Depois do render, attachRowCheckHandlers reatribui os listeners às checkboxes.
+       - renderTabela cria as checkboxes com data-index corretos.
+       - attachRowCheckHandlers é chamado no final de renderTabela para garantir os handlers.
+       -------------------- */
+  </script>
+</body>
+</html>

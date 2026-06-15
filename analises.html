@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/png" href="favicon.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Análises de Laboratório</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <style>
+/* 
+body {
+    background: url("GDMfundo2.png") no-repeat center center fixed;
+    background-size: cover;
+    background-attachment: fixed;
+}
+*/
+
+      .msg-box {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        padding: 14px 22px;
+        color: #fff;
+        border-radius: 10px;
+        font-size: 1rem;
+        font-weight: 700;
+        z-index: 12000;
+        display: none;
+        opacity: 0;
+        transition: opacity .25s ease;
+        text-align: center;
+        box-shadow: 0 6px 18px rgba(0,0,0,0.15);
+      }
+      .msg-sucesso { background:#16a34a; }
+      .msg-editar   { background:#1d4ed8; }
+      .msg-excluir  { background:#dc2626; }
+      .msg-atualizado { background:#6366f1; }
+
+      main { padding: 20px; margin-top: 70px; }
+
+      .page-title {
+        font-size: 1.25rem;
+        font-weight: bold;
+        color: #0f0f0f;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 20px;
+      }
+
+      .action-buttons {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 12px;
+        align-items: center;
+      }
+
+      button {
+        border: none;
+        padding: 8px 14px;
+        border-radius: 6px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.15s ease-in-out;
+        font-size: 0.95rem;
+      }
+
+      .btn-novo, .btn-salvar { background-color: #16a34a; color: white; }
+      .btn-cancelar { background-color: #d1d5db; color: #374151; }
+      .btn-excluir { background-color: #dc2626; color: white; }
+      .btn-recarregar { background-color: #e5e7eb; color: #374151; }
+
+      .btn-desativado {
+        background-color: #cccccc !important;
+        color: #666 !important;
+        cursor: not-allowed !important;
+        opacity: 0.6;
+      }
+
+      .btn-excluir-ativo {
+        background-color: #dc2626 !important;
+        color: white !important;
+      }
+
+      .table-container {
+        background-color: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+        margin-bottom: 18px;
+      }
+
+      table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+
+      thead th {
+        text-align: left;
+        padding: 10px;
+        background-color: #f9fafb;
+        border-bottom: 1px solid #e5e7eb;
+        font-weight: 600;
+        color: #374151;
+      }
+
+      thead .filters th {
+        background: #ffffff;
+        padding-top: 6px;
+        padding-bottom: 6px;
+      }
+
+      th, td {
+        text-align: left;
+        padding: 10px;
+        border-bottom: 1px solid #e5e7eb;
+      }
+
+      tr:hover td { background-color: #f9f9f9; }
+
+      input[type="text"], input[type="number"], input[type="date"], textarea {
+        width: 100%;
+        padding: 6px 8px;
+        border: 1px solid #d1d5db;
+        border-radius: 5px;
+        background-color: #f9fafb;
+        font-size: 0.9rem;
+        box-sizing: border-box;
+      }
+
+      textarea {
+        resize: vertical;
+        height: 80px;
+      }
+
+      .form-container {
+        display: none;
+        background-color: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        padding: 20px;
+      }
+
+      .form-buttons { display: flex; gap: 10px; margin-bottom: 20px; }
+
+      .form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 15px 25px;
+      }
+
+      label {
+        font-weight: 600;
+        color: #374151;
+        font-size: 0.9rem;
+        display: block;
+        margin-bottom: 5px;
+      }
+
+      .modal-bg {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.45);
+        align-items: center;
+        justify-content: center;
+        z-index: 11000;
+      }
+
+      .modal-card {
+        background: #fff;
+        padding: 22px;
+        border-radius: 10px;
+        width: 360px;
+        text-align: center;
+        box-shadow: 0 8px 28px rgba(0,0,0,0.18);
+      }
+
+      .modal-card h3 { margin-bottom: 12px; }
+      .modal-card p { margin-bottom: 18px; }
+
+      .modal-actions { display: flex; justify-content: center; gap: 12px; }
+
+  </style>
+</head>
+<body>
+
+   
+
+<div id="mensagem" class="msg-box"></div>
+
+<main>
+     <div id="header-container"></div> <!-- Cabeçalho será inserido aqui -->
+
+  <div class="page-title"><i class="fas fa-microscope"></i> Análises</div>
+
+  <div class="action-buttons" id="tabelaButtons">
+    <button class="btn-novo" id="btnNovo"><i class="fas fa-plus"></i> Novo</button>
+    <button class="btn-excluir btn-desativado" id="btnExcluirSelecionados" disabled>
+      <i class="fas fa-trash"></i> Excluir Selecionados
+    </button>
+    <button class="btn-recarregar" id="btnRecarregar"><i class="fas fa-rotate-right"></i> Recarregar</button>
+  </div>
+
+  <div class="table-container" id="maquinasTabela">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:40px;text-align:center"><input type="checkbox" id="checkAll"></th>
+          <th style="width:90px">Código</th>
+          <th>Data</th>
+          <th>Safra</th>
+          <th>Talhão</th>
+          <th>Variedade</th>
+          <th>Observações</th>
+          <th style="width:70px">Ativo</th>
+        </tr>
+
+        <tr class="filters">
+          <th></th>
+          <th></th>
+          <th><input type="text" class="col-filter" data-col="2"></th>
+          <th><input type="text" class="col-filter" data-col="3"></th>
+          <th><input type="text" class="col-filter" data-col="4"></th>
+          <th><input type="text" class="col-filter" data-col="5"></th>
+          <th><input type="text" class="col-filter" data-col="6"></th>
+          <th><input type="text" class="col-filter" data-col="7"></th>
+        </tr>
+      </thead>
+      <tbody id="maquinasList"></tbody>
+    </table>
+  </div>
+
+  <!-- FORM -->
+  <div class="form-container" id="maquinaForm">
+    <div class="form-buttons">
+      <button class="btn-salvar" id="btnSalvar"><i class="fas fa-check"></i> Salvar</button>
+      <button class="btn-excluir" id="btnExcluir" style="display:none"><i class="fas fa-trash"></i> Excluir</button>
+      <button class="btn-cancelar" id="btnCancelar"><i class="fas fa-rotate-left"></i> Cancelar / Voltar</button>
+    </div>
+
+    <form id="formDados" class="form-grid">
+      <div><label>Código</label><input type="text" id="codigo" readonly></div>
+      <div><label>Data</label><input type="date" id="data"></div>
+      <div><label>Safra</label><input type="text" id="safra"></div>
+      <div><label>Talhão</label><input type="text" id="talhao"></div>
+      <div><label>Variedade</label><input type="text" id="variedade"></div>
+      <div style="grid-column:1 / 3">
+        <label>Observações</label>
+        <textarea id="observacoes"></textarea>
+      </div>
+      <div><label>Ativo</label><input type="checkbox" id="ativo" checked></div>
+    </form>
+  </div>
+
+</main>
+
+<!-- MODAL -->
+<div class="modal-bg" id="modalConfirm">
+  <div class="modal-card">
+    <h3 id="modalTitle">Confirmar Exclusão</h3>
+    <p id="modalMessage">Tem certeza?</p>
+    <div class="modal-actions">
+      <button class="btn-excluir" id="modalConfirmBtn">Excluir</button>
+      <button class="btn-cancelar" id="modalCancelBtn">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ELEMENTOS */
+const lista = document.getElementById("maquinasList");
+const tabela = document.getElementById("maquinasTabela");
+const form = document.getElementById("maquinaForm");
+const btnExcluir = document.getElementById("btnExcluir");
+const btnExcluirSelecionados = document.getElementById("btnExcluirSelecionados");
+const checkAll = document.getElementById("checkAll");
+const filtros = document.querySelectorAll(".col-filter");
+const msgBox = document.getElementById("mensagem");
+
+const modalBg = document.getElementById("modalConfirm");
+const modalTitle = document.getElementById("modalTitle");
+const modalMessage = document.getElementById("modalMessage");
+const modalConfirmBtn = document.getElementById("modalConfirmBtn");
+const modalCancelBtn = document.getElementById("modalCancelBtn");
+
+let linhaEditando = null;
+let callbackOnConfirm = null;
+let maquinas = JSON.parse(localStorage.getItem("analises") || "[]");
+
+/* MENSAGEM */
+function mostrarMensagem(texto, classe = "msg-sucesso") {
+  msgBox.className = "msg-box " + classe;
+  msgBox.textContent = texto;
+  msgBox.style.display = "block";
+  setTimeout(() => msgBox.style.opacity = 1, 10);
+  setTimeout(() => {
+    msgBox.style.opacity = 0;
+    setTimeout(() => msgBox.style.display = "none", 250);
+  }, 2000);
+}
+
+/* SALVAR LOCALSTORAGE */
+function salvarDados() {
+  localStorage.setItem("analises", JSON.stringify(maquinas));
+  renderTabela();
+}
+
+/* GERAR CÓDIGO */
+function gerarCodigo() {
+  const nums = maquinas.map(m => Number(m.codigo)).filter(n => !isNaN(n));
+  const ultimo = nums.length ? Math.max(...nums) : 0;
+  return String(ultimo + 1).padStart(4, "0");
+}
+
+/* MODAL */
+function abrirModal({ title, message, onConfirm }) {
+  modalTitle.textContent = title;
+  modalMessage.textContent = message;
+  callbackOnConfirm = onConfirm;
+  modalBg.style.display = "flex";
+}
+function fecharModal() { modalBg.style.display = "none"; }
+
+modalConfirmBtn.onclick = () => { if (callbackOnConfirm) callbackOnConfirm(); fecharModal(); };
+modalCancelBtn.onclick = fecharModal;
+
+/* TABELA */
+function renderTabela() {
+  lista.innerHTML = "";
+  maquinas.forEach((m, index) => {
+    const row = lista.insertRow();
+    row.insertCell().innerHTML = `<input type="checkbox" class="chkItem" data-index="${index}">`;
+    row.insertCell().textContent = m.codigo;
+    row.insertCell().textContent = m.data;
+    row.insertCell().textContent = m.safra;
+    row.insertCell().textContent = m.talhao;
+    row.insertCell().textContent = m.variedade;
+    row.insertCell().textContent = m.observacoes;
+    row.insertCell().textContent = m.ativo;
+
+    row.addEventListener("click", (e) => {
+      if (e.target.tagName === "INPUT") return;
+      editarMaquina(index);
+    });
+  });
+
+  document.querySelectorAll(".chkItem").forEach(cb =>
+    cb.addEventListener("change", atualizarEstadoBotaoExcluir)
+  );
+
+  atualizarEstadoBotaoExcluir();
+  applyFilters();
+}
+
+/* FILTROS */
+function applyFilters() {
+  const map = {};
+  filtros.forEach(f => map[f.dataset.col] = f.value.toLowerCase());
+
+  document.querySelectorAll("#maquinasList tr").forEach(tr => {
+    const cells = tr.querySelectorAll("td");
+    let visible = true;
+    Object.keys(map).forEach(col => {
+      const filter = map[col];
+      if (!filter) return;
+      const text = cells[col].innerText.toLowerCase();
+      if (!text.includes(filter)) visible = false;
+    });
+    tr.style.display = visible ? "" : "none";
+  });
+}
+filtros.forEach(f => f.addEventListener("input", applyFilters));
+
+/* NOVO */
+document.getElementById("btnNovo").onclick = () => {
+  linhaEditando = null;
+  tabela.style.display = "none";
+  document.getElementById("tabelaButtons").style.display = "none";
+  form.style.display = "block";
+  btnExcluir.style.display = "none";
+
+  document.getElementById("formDados").reset();
+  codigo.value = gerarCodigo();
+  data.value = new Date().toISOString().split("T")[0];
+};
+
+/* EDITAR */
+function editarMaquina(index) {
+  linhaEditando = index;
+  const m = maquinas[index];
+
+  tabela.style.display = "none";
+  document.getElementById("tabelaButtons").style.display = "none";
+  form.style.display = "block";
+  btnExcluir.style.display = "inline-block";
+
+  codigo.value = m.codigo;
+  data.value = m.data;
+  safra.value = m.safra;
+  talhao.value = m.talhao;
+  variedade.value = m.variedade;
+  observacoes.value = m.observacoes;
+  ativo.checked = (m.ativo === "Sim");
+}
+
+/* CANCELAR */
+document.getElementById("btnCancelar").onclick = () => {
+  form.style.display = "none";
+  tabela.style.display = "block";
+  document.getElementById("tabelaButtons").style.display = "flex";
+  linhaEditando = null;
+  checkAll.checked = false;
+};
+
+/* SALVAR */
+document.getElementById("btnSalvar").onclick = () => {
+  const dados = {
+    codigo: codigo.value,
+    data: data.value,
+    safra: safra.value,
+    talhao: talhao.value,
+    variedade: variedade.value,
+    observacoes: observacoes.value,
+    ativo: ativo.checked ? "Sim" : "Não"
+  };
+
+  if (linhaEditando !== null) {
+    maquinas[linhaEditando] = dados;
+    mostrarMensagem("Registro atualizado!", "msg-editar");
+  } else {
+    maquinas.push(dados);
+    mostrarMensagem("Adicionado com sucesso!", "msg-sucesso");
+  }
+
+  salvarDados();
+  document.getElementById("btnCancelar").click();
+};
+
+/* EXCLUIR ÚNICO */
+btnExcluir.onclick = () => {
+  abrirModal({
+    title: "Excluir Registro",
+    message: "Deseja realmente excluir?",
+    onConfirm: () => {
+      maquinas.splice(linhaEditando, 1);
+      salvarDados();
+      mostrarMensagem("Registro excluído", "msg-excluir");
+      document.getElementById("btnCancelar").click();
+    }
+  });
+};
+
+/* EXCLUIR SELECIONADOS */
+btnExcluirSelecionados.onclick = () => {
+  const selecionados = [...document.querySelectorAll(".chkItem:checked")]
+    .map(cb => Number(cb.dataset.index));
+
+  abrirModal({
+    title: "Excluir Selecionados",
+    message: `Excluir ${selecionados.length} registro(s)?`,
+    onConfirm: () => {
+      selecionados.sort((a,b)=>b-a).forEach(i => maquinas.splice(i, 1));
+      salvarDados();
+      mostrarMensagem("Registros excluídos!", "msg-excluir");
+    }
+  });
+};
+
+/* BOTÃO ATIVAR/DESATIVAR */
+function atualizarEstadoBotaoExcluir() {
+  const qtd = document.querySelectorAll(".chkItem:checked").length;
+  btnExcluirSelecionados.disabled = (qtd === 0);
+  btnExcluirSelecionados.classList.toggle("btn-excluir-ativo", qtd > 0);
+  btnExcluirSelecionados.classList.toggle("btn-desativado", qtd === 0);
+}
+
+/* CHECK ALL */
+checkAll.onchange = e => {
+  document.querySelectorAll(".chkItem").forEach(cb => cb.checked = e.target.checked);
+  atualizarEstadoBotaoExcluir();
+};
+
+/* RECARREGAR */
+document.getElementById("btnRecarregar").onclick = () => {
+  maquinas = JSON.parse(localStorage.getItem("analises") || "[]");
+  renderTabela();
+  mostrarMensagem("Página recarregada", "msg-atualizado");
+};
+
+/* INICIALIZAÇÃO */
+renderTabela();
+
+fetch("header.html")
+  .then(resp => resp.text())
+  .then(data => {
+    document.getElementById("header-container").innerHTML = data;
+  })
+  .catch(err => {/* header é opcional, ignore se não existir */});
+
+</script>
+
+</body>
+</html>

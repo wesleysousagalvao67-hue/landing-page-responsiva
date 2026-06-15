@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Input Moderno – HTML, CSS e JS puro</title>
+
+<style>
+/* Container geral */
+.input-box {
+  width: 260px;
+  display: flex;
+  flex-direction: column;
+  font-family: Arial, sans-serif;
+  margin: 20px;
+}
+
+/* Label */
+.input-box label {
+  font-size: 14px;
+  margin-bottom: 6px;
+  color: #444;
+}
+
+/* Wrapper para ícones */
+.input-wrapper {
+  position: relative;
+}
+
+/* Input */
+.input-wrapper input {
+  width: 100%;
+  height: 38px;
+  padding: 0 34px 0 10px;
+  font-size: 15px;
+  border: 1px solid #999;
+  border-radius: 6px;
+  outline: none;
+  transition: border 0.2s, box-shadow 0.2s;
+}
+
+/* Hover no input */
+.input-wrapper input:hover {
+  border-color: #555;
+}
+
+/* Foco */
+.input-wrapper input:focus {
+  border-color: #1976d2;
+  box-shadow: 0 0 0 2px rgba(25,118,210,0.25);
+}
+
+/* Botão de limpar */
+.clear-btn {
+  position: absolute;
+  right: 10px;
+  top: 8px;
+  font-size: 18px;
+  cursor: pointer;
+  color: #777;
+  display: none;
+}
+
+.clear-btn:hover {
+  color: #000;
+}
+
+/* aparece quando tem texto */
+.input-wrapper input:not(:placeholder-shown) + .clear-btn {
+  display: block;
+}
+
+/* Texto auxiliar */
+.helper {
+  font-size: 12px;
+  margin-top: 5px;
+  color: #666;
+}
+
+/* Mensagem de erro */
+.error-msg {
+  font-size: 12px;
+  margin-top: 5px;
+  color: #d32f2f;
+  display: none;
+}
+
+/* Estilo error */
+.input-box.error input {
+  border-color: #d32f2f;
+  box-shadow: 0 0 0 2px rgba(211,47,47,0.25);
+}
+.input-box.error .error-msg {
+  display: block;
+}
+</style>
+</head>
+<body>
+
+<h2 style="margin-left:20px;font-family:Arial">Campo de texto moderno</h2>
+
+<div class="input-box" id="campo1">
+  <label>Nome</label>
+
+  <div class="input-wrapper">
+    <input type="text" id="inputNome" placeholder=" ">
+    <span class="clear-btn" onclick="limparNome()">×</span>
+  </div>
+
+  <div class="helper">Digite seu nome completo.</div>
+  <div class="error-msg">Este campo é obrigatório.</div>
+</div>
+
+<script>
+const campo = document.getElementById("campo1");
+const inputNome = document.getElementById("inputNome");
+
+/* Validação simples */
+inputNome.addEventListener("blur", () => {
+  if (inputNome.value.trim() === "") {
+    campo.classList.add("error");
+  } else {
+    campo.classList.remove("error");
+  }
+});
+
+/* Limpar */
+function limparNome() {
+  inputNome.value = "";
+  inputNome.focus();
+  campo.classList.remove("error");
+}
+</script>
+
+</body>
+</html>

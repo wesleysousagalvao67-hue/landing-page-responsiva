@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Variedade / Cultivar</title>
+
+  <!-- Ícones -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <style>
+    main {
+      padding: 100px 20px;
+      background-color: #f3f4f6;
+      min-height: 100vh;
+    }
+
+    .page-title {
+      font-size: 1.25rem;
+      font-weight: bold;
+      color: #2f4f2f;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease-in-out;
+      font-size: 0.95rem;
+    }
+
+    .btn-novo {
+      background-color: #16a34a;
+      color: white;
+    }
+
+    .btn-recarregar {
+      background-color: #e5e7eb;
+      color: #374151;
+    }
+
+    /* 🔥 Botão excluir MULTI */
+    .btn-excluir-multi {
+      background-color: #dc2626;
+      color: white;
+    }
+    .btn-excluir-multi:hover:not(:disabled) {
+      background-color: #b91c1c;
+    }
+    .btn-excluir-multi:disabled {
+      background-color: #e5e7eb !important;
+      color: #374151 !important;
+      cursor: not-allowed;
+      opacity: 1 !important;
+    }
+
+    /* 🔥 MENSAGENS FLUTUANTES */
+    .msg-box {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: red;
+      padding: 20px 35px;
+      border-radius: 10px;
+      color: #fff;
+      opacity: 0;
+      pointer-events: none;
+      transition: .3s ease;
+      font-size: 18px;
+      z-index: 9999;
+    }
+    .msg-box.ativo {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .msg-sucesso { background: green; }
+    .msg-editar { background: green; }
+    .msg-excluir { background: red; }
+    .msg-atualizado { background: #3b82f6; }
+
+    .table-container {
+      background-color: white;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      overflow: hidden;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    th {
+      background-color: #f9fafb;
+      font-weight: 600;
+      color: #374151;
+    }
+
+    tr:hover td {
+      background-color: #f9f9f9;
+    }
+
+    input[type="text"], input[type="number"], select {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid #d1d5db;
+      border-radius: 5px;
+      background-color: #f9fafb;
+      font-size: 0.85rem;
+      box-sizing: border-box;
+    }
+
+    .color-box {
+      display: inline-block;
+      width: 40px;
+      height: 10px;
+      border-radius: 3px;
+      border: 1px solid #d1d5db;
+    }
+
+    .form-container {
+      display: none;
+      background-color: white;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      padding: 20px;
+    }
+
+    .form-buttons {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .btn-salvar {
+      background-color: #16a34a;
+      color: white;
+    }
+
+    .btn-cancelar {
+      background-color: #d1d5db;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px 25px;
+    }
+
+    label {
+      font-weight: 600;
+      color: #374151;
+      font-size: 0.9rem;
+      display: block;
+      margin-bottom: 5px;
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .modal-overlay.show {
+      display: flex;
+      opacity: 1;
+    }
+
+    .modal-card {
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      width: 360px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+      text-align: center;
+    }
+
+    @media (max-width:900px) {
+      main { padding: 120px 12px 30px; }
+      .form-grid { grid-template-columns: 1fr; }
+      .action-buttons { gap:8px; }
+      th, td { padding:8px; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="header"></div>
+
+<!-- 🔥 ELEMENTO PARA MENSAGENS -->
+<div id="msgBox" class="msg-box"></div>
+
+<main>
+  <div class="page-title"><i class="fas fa-cube"></i> Variedade / Cultivar</div>
+
+  <div class="action-buttons" id="tabelaButtons">
+    <button class="btn-novo" id="btnNovo"><i class="fas fa-plus"></i> Novo</button>
+    <button class="btn-excluir-multi" id="btnExcluirSelecionados" title="Excluir selecionados" disabled>
+      <i class="fas fa-trash"></i> Excluir Selecionados
+    </button>
+    <button class="btn-recarregar" id="btnRecarregar"><i class="fas fa-rotate-right"></i> Recarregar</button>
+  </div>
+  <!-- ===== TABELA ===== -->
+  <div class="table-container" id="cultivarTabela">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:40px; text-align:center;"><input type="checkbox" id="checkAll" title="Selecionar todos"></th>
+          <th>Código<br><input type="text" class="filtro" data-col="1" placeholder="Filtrar..."></th>
+          <th>Nome/Descrição<br><input type="text" class="filtro" data-col="2" placeholder="Filtrar..."></th>
+          <th>Cultura<br><input type="text" class="filtro" data-col="3" placeholder="Filtrar..."></th>
+          <th>Dia de Ciclo<br><input type="text" class="filtro" data-col="4" placeholder="Filtrar..."></th>
+          <th>Tecnologia<br><input type="text" class="filtro" data-col="5" placeholder="Filtrar..."></th>
+          <th>Ativo<br><input type="text" class="filtro" data-col="6" placeholder="Filtrar..."></th>
+          <th>Macro<br><input type="text" class="filtro" data-col="7" placeholder="Filtrar..."></th>
+          <th>Geração<br><input type="text" class="filtro" data-col="8" placeholder="Filtrar..."></th>
+          <th>Estratégia<br><input type="text" class="filtro" data-col="9" placeholder="Filtrar..."></th>
+          <th>Cor<br><input type="text" class="filtro" data-col="10" placeholder="Filtrar..."></th>
+        </tr>
+      </thead>
+      <tbody id="cultivarList"></tbody>
+    </table>
+  </div>
+
+  <!-- ===== FORMULÁRIO ===== -->
+  <div class="form-container" id="cultivarForm">
+    <div class="form-buttons">
+      <button class="btn-salvar" id="btnSalvar"><i class="fas fa-check"></i> Salvar</button>
+
+      <!-- Excluir só em modo edição -->
+      <button class="btn-cancelar" id="btnExcluirEdit" style="display:none; background:#dc2626; color:#fff;">
+        <i class="fas fa-trash"></i> Excluir
+      </button>
+
+      <button class="btn-cancelar" id="btnCancelar"><i class="fas fa-rotate-left"></i> Cancelar</button>
+    </div>
+
+    <form id="formDados" class="form-grid">
+      <div><label>Código</label><input type="text" id="codigo" readonly></div>
+      <div><label>Nome/Descrição</label><input type="text" id="descricao"></div>
+
+      <div>
+        <label>Cultura</label>
+        <select id="cultura">
+          <option value="">Selecione...</option>
+          <option>Abacate</option><option>Abacaxi</option><option>Acerola</option><option>Açaí</option>
+          <option>Amendoim</option><option>Arroz</option><option>Aveia</option><option>Banana</option>
+          <option>Batata</option><option>Batata-doce</option><option>Café</option><option>Cacau</option>
+          <option>Cana-de-açúcar</option><option>Cebola</option><option>Centeio</option><option>Chia</option>
+          <option>Coco</option><option>Feijão</option><option>Goiaba</option><option>Girassol</option>
+          <option>Laranja</option><option>Limão</option><option>Mamão</option><option>Mandioca</option>
+          <option>Manga</option><option>Milho</option><option>Morango</option><option>Pêssego</option>
+          <option>Pimenta</option><option>Pinhão</option><option>Quiabo</option><option>Soja</option>
+          <option>Sorgo</option><option>Tomate</option><option>Trigo</option><option>Uva</option>
+        </select>
+      </div>
+
+      <div><label>Dia de Ciclo</label><input type="number" id="diaCiclo"></div>
+
+      <div>
+        <label>Tecnologia</label>
+        <select id="tecnologia">
+          <option value="">Selecione...</option>
+          <option>Convencional</option><option>RR</option><option>Dicamba</option><option>2,4-D</option>
+          <option>Xtend</option><option>Enlist</option><option>Balance</option>
+        </select>
+      </div>
+
+      <div>
+        <label>Macro</label>
+        <select id="macro">
+          <option value="">Selecione...</option>
+          <option>M1</option><option>M2</option><option>M3</option><option>M4</option><option>M5</option>
+        </select>
+      </div>
+
+      <div><label>Geração</label><input type="text" id="geracao"></div>
+      <div><label>Estratégia</label><input type="text" id="estrategia"></div>
+
+      <div class="form-ativo" style="grid-column: 1 / -1;">
+        <input type="checkbox" id="ativo" checked><label for="ativo">Ativo</label>
+      </div>
+
+      <div><label>Cor</label><input type="color" id="cor" value="#e9ed35"></div>
+    </form>
+  </div>
+
+  <!-- ===== MODAL DE CONFIRMAÇÃO ===== -->
+  <div id="modalExcluir" class="modal-overlay" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitulo">
+      <h3 id="modalTitulo">Confirmar Exclusão</h3>
+      <p id="modalTexto">Tem certeza que deseja excluir?</p>
+      <div style="display:flex; justify-content:center; gap:10px; margin-top:10px;">
+        <button id="confirmarExcluir" class="btn-excluir-multi" style="padding:8px 16px;">Excluir</button>
+        <button id="cancelarExcluir" style="background:#e5e7eb; padding:8px 16px; border-radius:6px;">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // -------------------------
+  // Função para mostrar mensagens
+  // -------------------------
+  function mostrarMensagem(texto, classe = "msg-sucesso") {
+    const msg = document.getElementById("msgBox");
+    msg.className = "msg-box " + classe;
+    msg.textContent = texto;
+    msg.classList.add("ativo");
+
+    setTimeout(() => {
+      msg.classList.remove("ativo");
+    }, 2500);
+  }
+</script>
+
+<script>
+  // -------------------------
+  // Helpers de storage
+  // -------------------------
+  function carregarCultivares() {
+    return JSON.parse(localStorage.getItem("cultivares_v1")) || [];
+  }
+
+  function salvarCultivares(list) {
+    localStorage.setItem("cultivares_v1", JSON.stringify(list));
+  }
+  // -------------------------
+  // Gera próximo código
+  // -------------------------
+  function gerarProximoCodigo() {
+    const list = carregarCultivares();
+    if (list.length === 0) return "0001";
+    
+    const nums = list
+      .map(x => Number(x.codigo))
+      .filter(n => !isNaN(n))
+      .sort((a, b) => a - b);
+
+    const next = (nums.length ? nums[nums.length - 1] + 1 : 1);
+    return String(next).padStart(4, "0");
+  }
+
+  // -------------------------
+  // DOM ELEMENTOS
+  // -------------------------
+  const listaBody = document.getElementById("cultivarList");
+  const tabela = document.getElementById("cultivarTabela");
+  const form = document.getElementById("cultivarForm");
+
+  const btnNovo = document.getElementById("btnNovo");
+  const btnSalvar = document.getElementById("btnSalvar");
+  const btnCancelar = document.getElementById("btnCancelar");
+  const btnRecarregar = document.getElementById("btnRecarregar");
+  const btnExcluirEdit = document.getElementById("btnExcluirEdit");
+  const btnExcluirSelecionados = document.getElementById("btnExcluirSelecionados");
+  const checkAll = document.getElementById("checkAll");
+  const filtros = document.querySelectorAll(".filtro");
+
+  const modal = document.getElementById("modalExcluir");
+  const modalTexto = document.getElementById("modalTexto");
+  const confirmarExcluir = document.getElementById("confirmarExcluir");
+  const cancelarExcluir = document.getElementById("cancelarExcluir");
+
+  let editIndex = null;
+  let pendingMultiDelete = null;
+  let pendingSingleDelete = null;
+  // -------------------------
+  // Render tabela
+  // -------------------------
+  function escapeHtml(txt) {
+    return String(txt || "").replace(/[&<>"]/g, c => (
+      {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]
+    ));
+  }
+
+  function renderTabela() {
+    const data = carregarCultivares();
+    listaBody.innerHTML = "";
+
+    data.forEach((item, idx) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td style="text-align:center;"><input type="checkbox" class="checkItem" data-index="${idx}"></td>
+        <td>${escapeHtml(item.codigo)}</td>
+        <td>${escapeHtml(item.descricao)}</td>
+        <td>${escapeHtml(item.cultura)}</td>
+        <td>${escapeHtml(item.diaCiclo)}</td>
+        <td>${escapeHtml(item.tecnologia)}</td>
+        <td>${escapeHtml(item.ativo)}</td>
+        <td>${escapeHtml(item.macro)}</td>
+        <td>${escapeHtml(item.geracao)}</td>
+        <td>${escapeHtml(item.estrategia)}</td>
+        <td><span class="color-box" style="background:${escapeHtml(item.cor || '#e9ed35')};"></span></td>
+      `;
+      
+      // clique no checkbox
+      const cb = tr.querySelector(".checkItem");
+      cb.addEventListener("click", e => {
+        e.stopPropagation();
+        atualizarBotaoExcluirMulti();
+        if (!cb.checked) checkAll.checked = false;
+      });
+
+      // clique na linha → editar
+      tr.addEventListener("click", ev => {
+        if (ev.target.type !== "checkbox") abrirEditar(idx);
+      });
+
+      listaBody.appendChild(tr);
+    });
+
+    checkAll.checked = false;
+    atualizarBotaoExcluirMulti();
+    aplicarFiltros();
+  }
+
+  // -------------------------
+  // Botão NOVO
+  // -------------------------
+  btnNovo.addEventListener("click", () => {
+    editIndex = null;
+    document.getElementById("formDados").reset();
+    document.getElementById("codigo").value = gerarProximoCodigo();
+
+    tabela.style.display = "none";
+    form.style.display = "block";
+    document.getElementById("tabelaButtons").style.display = "none";
+    btnExcluirEdit.style.display = "none";
+  });
+
+  // -------------------------
+  // Cancelar
+  // -------------------------
+  btnCancelar.addEventListener("click", () => {
+    fecharForm();
+  });
+
+  function fecharForm() {
+    form.style.display = "none";
+    tabela.style.display = "block";
+    document.getElementById("tabelaButtons").style.display = "flex";
+    btnExcluirEdit.style.display = "none";
+    editIndex = null;
+    document.getElementById("formDados").reset();
+  }
+  // -------------------------
+  // Salvar (novo ou editar)
+  // -------------------------
+  btnSalvar.addEventListener("click", () => {
+    const codigo = document.getElementById("codigo").value.trim() || gerarProximoCodigo();
+    const descricao = document.getElementById("descricao").value.trim();
+    const cultura = document.getElementById("cultura").value.trim();
+    const diaCiclo = document.getElementById("diaCiclo").value;
+    const tecnologia = document.getElementById("tecnologia").value.trim();
+    const macro = document.getElementById("macro").value.trim();
+    const geracao = document.getElementById("geracao").value.trim();
+    const estrategia = document.getElementById("estrategia").value.trim();
+    const ativo = document.getElementById("ativo").checked ? "Sim" : "Não";
+    const cor = document.getElementById("cor").value || "#e9ed35";
+
+    const lista = carregarCultivares();
+    const item = { codigo, descricao, cultura, diaCiclo, tecnologia, ativo, macro, geracao, estrategia, cor };
+
+    if (editIndex !== null) {
+      lista[editIndex] = item;
+      mostrarMensagem("Editado com sucesso!", "msg-editar");
+    } else {
+      lista.push(item);
+      mostrarMensagem("Adicionado com sucesso!", "msg-sucesso");
+    }
+
+    salvarCultivares(lista);
+    renderTabela();
+    fecharForm();
+  });
+
+  // -------------------------
+  // Abrir edição
+  // -------------------------
+  function abrirEditar(index) {
+    const lista = carregarCultivares();
+    const item = lista[index];
+    if (!item) return;
+
+    editIndex = index;
+
+    document.getElementById("codigo").value = item.codigo || "";
+    document.getElementById("descricao").value = item.descricao || "";
+    document.getElementById("cultura").value = item.cultura || "";
+    document.getElementById("diaCiclo").value = item.diaCiclo || "";
+    document.getElementById("tecnologia").value = item.tecnologia || "";
+    document.getElementById("macro").value = item.macro || "";
+    document.getElementById("geracao").value = item.geracao || "";
+    document.getElementById("estrategia").value = item.estrategia || "";
+    document.getElementById("ativo").checked = item.ativo === "Sim";
+    document.getElementById("cor").value = item.cor || "#e9ed35";
+
+    tabela.style.display = "none";
+    form.style.display = "block";
+    document.getElementById("tabelaButtons").style.display = "none";
+
+    btnExcluirEdit.style.display = "inline-flex";
+  }
+  // -------------------------
+  // Botão Excluir (modo edição) -> abre modal
+  // -------------------------
+  btnExcluirEdit.addEventListener("click", () => {
+    if (editIndex === null) return;
+    pendingSingleDelete = editIndex;
+    pendingMultiDelete = null;
+    modalTexto.textContent = "Deseja realmente excluir esta variedade/cultivar?";
+    abrirModal();
+  });
+
+  // -------------------------
+  // Excluir Selecionados (multi)
+  // -------------------------
+  btnExcluirSelecionados.addEventListener("click", () => {
+    const selecionados = [...document.querySelectorAll(".checkItem:checked")].map(cb => Number(cb.dataset.index));
+    if (selecionados.length === 0) return;
+
+    pendingMultiDelete = selecionados.sort((a,b)=>b-a);
+    pendingSingleDelete = null;
+
+    modalTexto.textContent = `Deseja excluir ${selecionados.length} item(s) selecionados?`;
+    abrirModal();
+  });
+
+  function atualizarBotaoExcluirMulti() {
+    const any = document.querySelectorAll(".checkItem:checked").length > 0;
+    btnExcluirSelecionados.disabled = !any;
+  }
+
+  // -------------------------
+  // Confirmar exclusão
+  // -------------------------
+  confirmarExcluir.addEventListener("click", () => {
+    let list = carregarCultivares();
+
+    if (pendingSingleDelete !== null) {
+      list.splice(pendingSingleDelete,1);
+      mostrarMensagem("Excluído com sucesso!", "msg-excluir");
+      pendingSingleDelete = null;
+    } 
+    else if (pendingMultiDelete !== null) {
+      pendingMultiDelete.forEach(i => {
+        if (i >= 0 && i < list.length) list.splice(i,1);
+      });
+      mostrarMensagem("Itens excluídos com sucesso!", "msg-excluir");
+      pendingMultiDelete = null;
+    }
+
+    salvarCultivares(list);
+    fecharModal();
+    renderTabela();
+    fecharForm();
+  });
+
+  // -------------------------
+  // Cancelar exclusão
+  // -------------------------
+  cancelarExcluir.addEventListener("click", () => {
+    pendingMultiDelete = null;
+    pendingSingleDelete = null;
+    fecharModal();
+  });
+  // -------------------------
+  // Filtros
+  // -------------------------
+  function aplicarFiltros() {
+    const filtros = document.querySelectorAll(".filtro");
+    document.querySelectorAll("#cultivarList tr").forEach(tr => {
+      const cells = tr.querySelectorAll("td");
+      let visible = true;
+
+      filtros.forEach(f => {
+        const col = Number(f.dataset.col);
+        const txt = f.value.trim().toLowerCase();
+        if (txt) {
+          const cellText = (cells[col] && cells[col].innerText) ? cells[col].innerText.toLowerCase() : "";
+          if (!cellText.includes(txt)) visible = false;
+        }
+      });
+
+      tr.style.display = visible ? "" : "none";
+    });
+  }
+
+  document.querySelectorAll(".filtro").forEach(f => f.addEventListener("input", aplicarFiltros));
+
+
+  // -------------------------
+  // Recarregar com mensagem
+  // -------------------------
+  btnRecarregar.addEventListener("click", () => {
+    mostrarMensagem("Lista atualizada com sucesso!", "msg-atualizado");
+    setTimeout(() => {
+      window.location.reload();
+    }, 700);
+  });
+
+
+  // -------------------------
+  // Inicializa com valores padrão (seed)
+  // -------------------------
+  function initSeed() {
+    const raw = localStorage.getItem("cultivares_v1");
+    if (raw !== null) return;
+
+    const seed = [
+      { codigo:"0001", descricao:"MONITORAME...", cultura:"Soja", diaCiclo:"120", tecnologia:"Convencional", ativo:"Sim", macro:"", geracao:"", estrategia:"", cor:"#e9ed35" },
+      { codigo:"0002", descricao:"B_4W_22_17_BCA", cultura:"Soja", diaCiclo:"120", tecnologia:"Convencional", ativo:"Sim", macro:"M4", geracao:"AxB", estrategia:"", cor:"#007a4d" }
+    ];
+
+    salvarCultivares(seed);
+  }
+
+// -------------------------
+// Modal de exclusão
+// -------------------------
+function abrirModal() {
+  modal.classList.add("show");
+  modal.setAttribute("aria-hidden", "false");
+}
+
+function fecharModal() {
+  modal.classList.remove("show");
+  modal.setAttribute("aria-hidden", "true");
+}
+  // -------------------------
+  // Start
+  // -------------------------
+  initSeed();
+  renderTabela();
+
+
+  // Selecionar / desmarcar todos (fixado)
+checkAll.addEventListener("change", () => {
+  const itens = document.querySelectorAll(".checkItem");
+  itens.forEach(cb => cb.checked = checkAll.checked);
+  atualizarBotaoExcluirMulti();
+});
+
+// Atualiza exclusão ao mudar tabela dinamicamente
+const observer = new MutationObserver(() => atualizarBotaoExcluirMulti());
+observer.observe(document.getElementById("cultivarList"), { childList: true, subtree: true });
+
+</script>
+
+<script>
+  // Carregar header
+  fetch("header.html")
+    .then(r => r.text())
+    .then(html => {
+      document.getElementById("header").innerHTML = html;
+    });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Filiais</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <style>
+    :root{
+      --bg:#f3f4f6; --card-bg:#fff; --muted:#e5e7eb; --green:#16a34a; --red:#dc2626; --text:#374151;
+    }
+    
+    main{padding: 120px;px 20px;min-height:100vh}
+    .page-title{font-weight:700; font-size:1.4rem; display:flex; gap:10px; align-items:center; margin-bottom:18px}
+    .action-buttons{display:flex; gap:10px; margin-bottom:14px; flex-wrap:wrap}
+    button{border:0;padding:8px 12px;border-radius:6px;font-weight:600;cursor:pointer;background:var(--muted);color:var(--text)}
+    .btn-novo{background:var(--green);color:#fff}
+    .btn-recarregar{background:#e5e7eb}
+    .btn-excluir{background:var(--red); color:#fff}
+    .table-container{background:var(--card-bg); border-radius:8px; box-shadow:0 6px 18px rgba(0,0,0,.06); overflow:hidden}
+    table{width:100%; border-collapse:collapse}
+    th,td{padding:10px;border-bottom:1px solid #eef2f6; font-size:.95rem; text-align:left; vertical-align:middle}
+    th{background:#fbfdfe;font-weight:700}
+    tr:hover td{background:#fbfdff}
+    input[type="text"], select{width:100%; padding:7px; margin-top:6px;border-radius:6px;border:1px solid #d1d5db;background:#fafafa}
+    .form-container{display:none;background:var(--card-bg); padding:20px;border-radius:8px; box-shadow:0 8px 30px rgba(0,0,0,.06); margin-top:16px}
+    .form-grid{display:grid; grid-template-columns:1fr 1fr; gap:14px 18px}
+    .form-buttons{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+    .form-ativo{grid-column:1/-1; display:flex; gap:8px; align-items:center}
+    .msg{position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); padding:12px 18px; border-radius:8px; font-weight:700; color:#fff; z-index:1200; opacity:0; transition:opacity .25s; pointer-events:none}
+    .msg.show{opacity:1; pointer-events:auto}
+    .msg.success{background:var(--green)} .msg.info{background:#0ea5e9} .msg.warn{background:#f59e0b} .msg.danger{background:var(--red)}
+    .modal-overlay{position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; justify-content:center; align-items:center; z-index:2000}
+    .modal-overlay.show{display:flex}
+    .modal-card{width:380px; max-width:94%; background:#fff; padding:20px; border-radius:10px; text-align:center; box-shadow:0 10px 30px rgba(2,6,23,.2)}
+    .modal-actions{display:flex; justify-content:center; gap:10px; margin-top:12px}
+    .wa-btn{background:#25D366;color:white;padding:6px 8px;border-radius:6px;font-weight:700;border:none;cursor:pointer;margin-left:6px}
+    .doc-btn{background:#efefef;color:#222;padding:6px 8px;border-radius:6px;border:0;cursor:pointer;margin-left:6px}
+    @media(max-width:880px){.form-grid{grid-template-columns:1fr}}
+    .acoes-cell {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap; /* permite quebrar linha se necessário */
+}
+
+.wa-btn {
+  background:#25D366;
+  color:white;
+  padding:6px 10px;
+  border-radius:6px;
+  border:0;
+  font-weight:700;
+  cursor:pointer;
+}
+
+.doc-btn {
+  background:#eeeeee;
+  border:1px solid #ccc;
+  padding:6px 10px;
+  border-radius:6px;
+  cursor:pointer;
+}
+/* INPUT de filtragem moderno */
+.filter {
+  width: 95%;
+  padding: 10px 14px;
+  margin-top: 6px;
+  border-radius: 10px;
+  border: 1px solid #cfd3d7;
+  background: #f9f9f9;
+  font-size: 14px;
+  transition: 0.2s;
+}
+
+.filter:focus {
+  outline: none;
+  border-color: #3b82f6;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+}
+
+  </style>
+</head>
+<body>
+  <div id="header"></div>
+
+  <div id="msg" class="msg"></div>
+
+  <div id="modalExcluir" class="modal-overlay" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true">
+      <h3 id="modalTitulo">Confirmar Exclusão</h3>
+      <p id="modalTexto">Tem certeza que deseja excluir?</p>
+      <div class="modal-actions">
+        <button id="confirmarExcluir" class="btn-excluir">Excluir</button>
+        <button id="cancelarExcluir" style="background:#e5e7eb;border-radius:6px;">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <main>
+    <div class="page-title"><i class="fas fa-code-branch"></i> Filiais</div>
+
+    <div class="action-buttons">
+      <button class="btn-novo" id="btnNovo"><i class="fas fa-plus"></i> Novo</button>
+      <button id="btnRecarregar" class="btn-recarregar"><i class="fas fa-rotate-right"></i> Recarregar</button>
+      <button id="btnExcluirSelecionados" class="btn-excluir" disabled><i class="fas fa-trash"></i> Excluir Selecionados</button>
+    </div>
+
+    <div class="table-container" id="filialTabela">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:48px;text-align:center"><input type="checkbox" id="checkAll" title="Selecionar todos"></th>
+            <th>Nome da Filial<br><input class="filter" data-col="1" placeholder="Filtrar..."></th>
+            <th>Centro de Custo<br><input class="filter" data-col="2" placeholder="Filtrar..."></th>
+            <th>Localidade<br><input class="filter" data-col="3" placeholder="Filtrar..."></th>
+            <th>CNPJ<br><input class="filter" data-col="4" placeholder="Filtrar..."></th>
+            <th style="width:260px;text-align:center">Ações (WhatsApp / Documentos)</th>
+          </tr>
+        </thead>
+        <tbody id="filialList"></tbody>
+      </table>
+    </div>
+
+    <div class="form-container" id="filialForm" aria-hidden="true">
+      <div class="form-buttons">
+        <button id="btnSalvar" class="btn-novo"><i class="fas fa-check"></i> Salvar</button>
+        <button id="btnExcluir" class="btn-excluir" style="display:none"><i class="fas fa-trash"></i> Excluir</button>
+        <button id="btnCancelar" style="background:#e5e7eb">Cancelar</button>
+      </div>
+
+      <form id="formDados" class="form-grid" onsubmit="return false;">
+        <div><label>Nome da Filial</label><input id="filialNome" type="text"></div>
+        <div><label>Centro de Custo</label><input id="centroCusto" type="text"></div>
+        <div>
+          <label>Localidade</label>
+          <select id="localidade">
+            <option value="">Selecione...</option>
+            <option>Acre</option><option>Alagoas</option><option>Amapá</option><option>Amazonas</option><option>Bahia</option>
+            <option>Ceará</option><option>Distrito Federal</option><option>Espírito Santo</option><option>Goiás</option>
+            <option>Maranhão</option><option>Mato Grosso</option><option>Mato Grosso do Sul</option><option>Minas Gerais</option>
+            <option>Pará</option><option>Paraíba</option><option>Paraná</option><option>Pernambuco</option><option>Piauí</option>
+            <option>Rio de Janeiro</option><option>Rio Grande do Norte</option><option>Rio Grande do Sul</option>
+            <option>Rondônia</option><option>Roraima</option><option>Santa Catarina</option><option>São Paulo</option>
+            <option>Sergipe</option><option>Tocantins</option>
+          </select>
+        </div>
+        <div><label>CNPJ</label><input id="cnpj" type="text"></div>
+        <div><label>Código</label><input id="codigo" type="text"></div>
+
+        <div>
+          <label>Contrato Social (PDF)</label>
+          <input id="contratoSocial" type="file" accept="application/pdf">
+          <button id="verContrato" type="button" class="doc-btn">Ver</button>
+        </div>
+
+        <div><label>Endereço</label><input id="endereco" type="text"></div>
+
+        <div>
+          <label>Alvará de Funcionamento (PDF)</label>
+          <input id="alvara" type="file" accept="application/pdf">
+          <button id="verAlvara" type="button" class="doc-btn">Ver</button>
+        </div>
+
+        <div><label>Contato 1</label><input id="contato1" type="text" placeholder="(99) 9 9999-9999"></div>
+        <div><label>Contato 2</label><input id="contato2" type="text" placeholder="(99) 9 9999-9999"></div>
+        <div><label>Contato 3</label><input id="contato3" type="text" placeholder="(99) 9 9999-9999"></div>
+        <div><label>Email</label><input id="email" type="text"></div>
+
+        <div class="form-ativo"><input id="ativo" type="checkbox" checked> <label for="ativo">Ativo</label></div>
+      </form>
+    </div>
+  </main>
+
+<script>
+
+        // Carrega header (se existir)
+    fetch("header.html")
+      .then(r => r.text())
+      .then(html => { document.getElementById("header").innerHTML = html; })
+      .catch(() => { /* ignore */ });
+
+/* ------------------ helpers ------------------ */
+const msgEl = document.getElementById('msg');
+function mostrarMensagem(txt, tipo='success'){
+  msgEl.textContent = txt;
+  msgEl.className = 'msg show ' + tipo;
+  setTimeout(()=> msgEl.className = 'msg', 2500);
+}
+function escapeHtml(s){ return String(s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+/* ------------------ elementos ------------------ */
+const filialList = document.getElementById('filialList');
+const checkAll = document.getElementById('checkAll');
+const btnNovo = document.getElementById('btnNovo');
+const btnRecarregar = document.getElementById('btnRecarregar');
+const btnExcluirSelecionados = document.getElementById('btnExcluirSelecionados');
+const btnSalvar = document.getElementById('btnSalvar');
+const btnCancelar = document.getElementById('btnCancelar');
+const btnExcluir = document.getElementById('btnExcluir');
+
+const modal = document.getElementById('modalExcluir');
+const modalTexto = document.getElementById('modalTexto');
+const confirmarExcluirBtn = document.getElementById('confirmarExcluir');
+const cancelarExcluirBtn = document.getElementById('cancelarExcluir');
+
+const formContainer = document.getElementById('filialForm');
+const tabelaContainer = document.getElementById('filialTabela');
+const formDados = document.getElementById('formDados');
+
+const filialNome = document.getElementById('filialNome');
+const centroCusto = document.getElementById('centroCusto');
+const localidade = document.getElementById('localidade');
+const cnpj = document.getElementById('cnpj');
+const codigo = document.getElementById('codigo');
+const contratoSocial = document.getElementById('contratoSocial');
+const verContrato = document.getElementById('verContrato');
+const endereco = document.getElementById('endereco');
+const alvara = document.getElementById('alvara');
+const verAlvara = document.getElementById('verAlvara');
+const contato1 = document.getElementById('contato1');
+const contato2 = document.getElementById('contato2');
+const contato3 = document.getElementById('contato3');
+const email = document.getElementById('email');
+const ativo = document.getElementById('ativo');
+const filtros = document.querySelectorAll('.filter');
+
+/* ------------------ estado ------------------ */
+let editIndex = null;
+let filiais = JSON.parse(localStorage.getItem('filiais') || '[]');
+
+/* ------------------ file -> base64 util ------------------ */
+function fileToBase64(file){ return new Promise((res, rej) => {
+  const r = new FileReader();
+  r.onload = ()=> res(r.result);
+  r.onerror = ()=> rej(new Error('Erro leitura file'));
+  r.readAsDataURL(file);
+}); }
+
+/* ------------------ form helpers ------------------ */
+function limparFormulario(){ formDados.reset(); ativo.checked = true; contratoSocial.value = ''; alvara.value=''; }
+function preencherFormulario(f){
+  filialNome.value = f.nome || '';
+  centroCusto.value = f.centro || '';
+  localidade.value = f.localidade || '';
+  cnpj.value = f.cnpj || '';
+  codigo.value = f.codigo || '';
+  endereco.value = f.endereco || '';
+  email.value = f.email || '';
+  contato1.value = f.contato1 || '';
+  contato2.value = f.contato2 || '';
+  contato3.value = f.contato3 || '';
+  ativo.checked = !!f.ativo;
+  // Note: arquivos já armazenados em base64 no localStorage; inputs file não podem ser preenchidos por JS (browsers security)
+}
+
+/* ------------------ montar linha tabela ------------------ */
+function montarLinha(f, i){
+  const num1 = (f.contato1 || '').replace(/\D/g,'');
+  const num2 = (f.contato2 || '').replace(/\D/g,'');
+  const num3 = (f.contato3 || '').replace(/\D/g,'');
+  const wa1 = num1 ? `<button class="wa-btn" title="${escapeHtml(f.contato1)}" onclick="window.open('https://wa.me/55${num1}','_blank')">WA1</button>` : '';
+  const wa2 = num2 ? `<button class="wa-btn" title="${escapeHtml(f.contato2)}" onclick="window.open('https://wa.me/55${num2}','_blank')">WA2</button>` : '';
+  const wa3 = num3 ? `<button class="wa-btn" title="${escapeHtml(f.contato3)}" onclick="window.open('https://wa.me/55${num3}','_blank')">WA3</button>` : '';
+
+  const contratoBtn = f.contrato ? `<button class="doc-btn" onclick="abrirDoc(${i},'contrato')">Contrato</button>` : '';
+  const alvaraBtn = f.alvara ? `<button class="doc-btn" onclick="abrirDoc(${i},'alvara')">Alvará</button>` : '';
+
+  return `
+    <td style="text-align:center"><input type="checkbox" class="rowCheck" data-i="${i}"></td>
+    <td>${escapeHtml(f.nome)}</td>
+    <td>${escapeHtml(f.centro)}</td>
+    <td>${escapeHtml(f.localidade)}</td>
+    <td>${escapeHtml(f.cnpj)}</td>
+    <td>
+  <div class="acoes-cell">
+    ${wa1}
+    ${wa2}
+    ${wa3}
+    ${contratoBtn}
+    ${alvaraBtn}
+  </div>
+</td>
+
+  `;
+}
+
+/* ------------------ render tabela ------------------ */
+function atualizarTabela(){
+  filialList.innerHTML = '';
+  filiais.forEach((f,i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = montarLinha(f,i);
+    tr.addEventListener('click', (e) => {
+      if (e.target.type !== 'checkbox' && e.target.tagName !== 'BUTTON') abrirEdicao(i);
+    });
+    filialList.appendChild(tr);
+  });
+  atualizarEstadoExcluir();
+  aplicarFiltros();
+}
+
+/* ------------------ filtros ------------------ */
+function aplicarFiltros(){
+  document.querySelectorAll('#filialList tr').forEach(tr => {
+    let visible = true;
+    filtros.forEach(f => {
+      const col = Number(f.dataset.col || 1);
+      const txt = f.value.toLowerCase().trim();
+      if (txt){
+        const cellText = tr.children[col]?.innerText?.toLowerCase() || '';
+        if (!cellText.includes(txt)) visible = false;
+      }
+    });
+    tr.style.display = visible ? '' : 'none';
+  });
+}
+filtros.forEach(f => f.addEventListener('input', aplicarFiltros));
+
+/* ------------------ abrir/editar ------------------ */
+function abrirEdicao(i){
+  editIndex = i;
+  preencherFormulario(filiais[i]);
+  tabelaContainer.style.display = 'none';
+  formContainer.style.display = 'block';
+  btnExcluir.style.display = 'inline-block';
+  mostrarMensagem('Modo de edição','info');
+}
+
+/* ------------------ salvar (async para arquivos) ------------------ */
+async function salvarRegistro(){
+  const dados = {
+    nome: filialNome.value.trim(),
+    centro: centroCusto.value.trim(),
+    localidade: localidade.value,
+    cnpj: cnpj.value.trim(),
+    codigo: codigo.value.trim(),
+    endereco: endereco.value.trim(),
+    email: email.value.trim(),
+    contato1: contato1.value.trim(),
+    contato2: contato2.value.trim(),
+    contato3: contato3.value.trim(),
+    ativo: ativo.checked,
+    contrato: null,
+    alvara: null
+  };
+
+  // se usuário carregou arquivo no input, converte para base64 e salva (sobrescreve se já existia)
+  if (contratoSocial.files && contratoSocial.files[0]){
+    try { dados.contrato = await fileToBase64(contratoSocial.files[0]); } catch(e){ console.error(e); }
+  } else if (editIndex !== null && filiais[editIndex] && filiais[editIndex].contrato) {
+    // mantém contrato já salvo caso não trocado
+    dados.contrato = filiais[editIndex].contrato || null;
+  }
+
+  if (alvara.files && alvara.files[0]){
+    try { dados.alvara = await fileToBase64(alvara.files[0]); } catch(e){ console.error(e); }
+  } else if (editIndex !== null && filiais[editIndex] && filiais[editIndex].alvara) {
+    dados.alvara = filiais[editIndex].alvara || null;
+  }
+
+  if (!dados.nome && !dados.cnpj){
+    mostrarMensagem('Preencha ao menos Nome ou CNPJ','warn');
+    return;
+  }
+
+  if (editIndex === null){
+    filiais.push(dados);
+  } else {
+    filiais[editIndex] = dados;
+  }
+  localStorage.setItem('filiais', JSON.stringify(filiais));
+  limparFormulario();
+  editIndex = null;
+  formContainer.style.display = 'none';
+  tabelaContainer.style.display = '';
+  atualizarTabela();
+  mostrarMensagem('Salvo com sucesso!','success');
+}
+
+/* ------------------ abrir documento salvo ------------------ */
+function abrirDoc(index, tipo){
+  const f = filiais[index];
+  if (!f) return;
+  const data = tipo === 'contrato' ? f.contrato : f.alvara;
+  if (!data){ mostrarMensagem('Documento não encontrado','warn'); return; }
+  // open base64 url in new tab
+  window.open(data, '_blank');
+}
+
+/* ------------------ excluir (form) ------------------ */
+btnExcluir.addEventListener('click', () => {
+  if (editIndex === null) return;
+  modalTexto.textContent = `Deseja excluir a filial "${filiais[editIndex].nome}"?`;
+  modal.classList.add('show');
+  confirmarExcluirBtn.onclick = () => {
+    filiais.splice(editIndex, 1);
+    localStorage.setItem('filiais', JSON.stringify(filiais));
+    modal.classList.remove('show');
+    editarFechar();
+    atualizarTabela();
+    mostrarMensagem('Excluído','danger');
+  };
+});
+
+/* ------------------ excluir selecionados (toolbar) ------------------ */
+btnExcluirSelecionados.addEventListener('click', () => {
+  const selects = [...document.querySelectorAll('.rowCheck:checked')];
+  if (!selects.length) return;
+  modalTexto.textContent = `Deseja excluir ${selects.length} item(s) selecionados?`;
+  modal.classList.add('show');
+  confirmarExcluirBtn.onclick = () => {
+    const idx = selects.map(c => Number(c.dataset.i)).sort((a,b)=>b-a);
+    idx.forEach(i => filiais.splice(i,1));
+    localStorage.setItem('filiais', JSON.stringify(filiais));
+    modal.classList.remove('show');
+    atualizarTabela();
+    mostrarMensagem('Itens excluídos','danger');
+  };
+});
+
+/* ------------------ seleção / estado botão excluir ------------------ */
+checkAll.addEventListener('change', ()=> {
+  document.querySelectorAll('.rowCheck').forEach(cb => cb.checked = checkAll.checked);
+  atualizarEstadoExcluir();
+});
+document.addEventListener('change', (e) => {
+  if (e.target && e.target.classList && e.target.classList.contains('rowCheck')) atualizarEstadoExcluir();
+});
+function atualizarEstadoExcluir(){
+  const any = document.querySelectorAll('.rowCheck:checked').length > 0;
+  btnExcluirSelecionados.disabled = !any;
+}
+
+/* ------------------ ações de UI ------------------ */
+btnNovo.addEventListener('click', ()=> {
+  editIndex = null;
+  limparFormulario();
+  tabelaContainer.style.display = 'none';
+  formContainer.style.display = 'block';
+  btnExcluir.style.display = 'none';
+  mostrarMensagem('Modo de cadastro','info');
+});
+btnCancelar.addEventListener('click', ()=> {
+  editarFechar();
+});
+document.getElementById('btnRecarregar').addEventListener('click', ()=>{
+  filiais = JSON.parse(localStorage.getItem('filiais')||'[]');
+  atualizarTabela();
+  mostrarMensagem('Lista atualizada','info');
+});
+document.getElementById('btnSalvar').addEventListener('click', ()=> { salvarRegistroWrapper(); });
+
+async function salvarRegistroWrapper(){ await salvarRegistro(); }
+
+/* ------------------ ver contrato/alvara (inputs) ------------------ */
+verContrato.addEventListener('click', ()=> {
+  // if user loaded a file in input, preview it; else show saved from storage if editing
+  if (contratoSocial.files && contratoSocial.files[0]){
+    const url = URL.createObjectURL(contratoSocial.files[0]); window.open(url,'_blank'); return;
+  }
+  if (editIndex !== null && filiais[editIndex] && filiais[editIndex].contrato){
+    window.open(filiais[editIndex].contrato, '_blank'); return;
+  }
+  mostrarMensagem('Nenhum contrato disponível','warn');
+});
+verAlvara.addEventListener('click', ()=>{
+  if (alvara.files && alvara.files[0]){ const url = URL.createObjectURL(alvara.files[0]); window.open(url,'_blank'); return; }
+  if (editIndex !== null && filiais[editIndex] && filiais[editIndex].alvara){ window.open(filiais[editIndex].alvara,'_blank'); return; }
+  mostrarMensagem('Nenhum alvará disponível','warn');
+});
+
+/* ------------------ util editar fechar ------------------ */
+function editarFechar(){
+  editIndex = null;
+  limparFormulario();
+  formContainer.style.display = 'none';
+  tabelaContainer.style.display = '';
+  btnExcluir.style.display = 'none';
+  // refresh list state
+  atualizarTabela();
+}
+
+
+
+/* ------------------ inicialização ------------------ */
+atualizarTabela();
+
+/* ------------------ modal close handlers ------------------ */
+cancelarExcluirBtn.addEventListener('click', ()=> modal.classList.remove('show'));
+document.addEventListener('keydown', (e)=> { if (e.key === 'Escape') modal.classList.remove('show'); });
+modal.addEventListener('click', (e)=> { if (e.target === modal) modal.classList.remove('show'); });
+
+/* ------------------ expose abrirDoc to global (used by inline onclick) ------------------ */
+window.abrirDoc = abrirDoc;
+
+</script>
+</body>
+</html>

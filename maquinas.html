@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/png" href="favicon.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Máquinas e Equipamentos</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+
+  <style>
+
+      body {
+    
+    background-size: cover;
+    background-attachment: fixed;
+  }
+
+
+    /* ====== MENSAGENS FLUTUANTES (CENTRAIS) ====== */
+    .msg-box {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      padding: 14px 22px;
+      color: #fff;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 700;
+      z-index: 12000;
+      display: none;
+      opacity: 0;
+      transition: opacity .25s ease;
+      text-align: center;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.15);
+    }
+    .msg-sucesso { background:#16a34a; }    /* Adicionado/Salvo */
+    .msg-editar   { background:#1d4ed8; }    /* Editado */
+    .msg-excluir  { background:#dc2626; }    /* Excluído */
+    .msg-atualizado { background:#6366f1; }  /* Recarregado */
+
+    /* ===== LAYOUT ===== */
+    main { padding: 20px; min-height: 10; margin-top: 70px; }
+
+    .page-title {
+      font-size: 1.25rem;
+      font-weight: bold;
+      color: #2f4f2f;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 12px;
+      align-items: center;
+    }
+
+    button {
+      border: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease-in-out;
+      font-size: 0.95rem;
+    }
+
+    .btn-novo, .btn-salvar { background-color: #16a34a; color: white; }
+    .btn-cancelar { background-color: #d1d5db; color: #374151; }
+    .btn-excluir { background-color: #dc2626; color: white; }
+    .btn-recarregar { background-color: #e5e7eb; color: #374151; }
+
+    .btn-desativado {
+      background-color: #cccccc !important;
+      color: #666 !important;
+      cursor: not-allowed !important;
+      opacity: 0.6;
+    }
+
+    .btn-excluir-ativo {
+      background-color: #dc2626 !important;
+      color: white !important;
+    }
+
+    .table-container {
+      background-color: white;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+
+    thead th {
+      text-align: left;
+      padding: 10px;
+      background-color: #f9fafb;
+      border-bottom: 1px solid #e5e7eb;
+      font-weight: 600;
+      color: #374151;
+    }
+
+    thead .filters th {
+      background: #ffffff;
+      padding-top: 6px;
+      padding-bottom: 6px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px;
+      border-bottom: 1px solid #e5e7eb;
+      vertical-align: middle;
+    }
+
+    tr:hover td { background-color: #f9f9f9; }
+
+    input[type="text"], input[type="number"] {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid #d1d5db;
+      border-radius: 5px;
+      background-color: #f9fafb;
+      font-size: 0.9rem;
+      box-sizing: border-box;
+    }
+
+    .form-container {
+      display: none;
+      background-color: white;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      padding: 20px;
+    }
+
+    .form-buttons { display: flex; gap: 10px; margin-bottom: 20px; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 15px 25px;
+    }
+
+    label {
+      font-weight: 600;
+      color: #374151;
+      font-size: 0.9rem;
+      display: block;
+      margin-bottom: 5px;
+    }
+
+    /* ===== MODAL (ESTILO B - título simples centralizado, caixa branca) ===== */
+    .modal-bg {
+      display: none;              /* toggled via JS */
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      align-items: center;
+      justify-content: center;
+      z-index: 11000;
+    }
+
+    .modal-card {
+      background: #fff;
+      padding: 22px 22px;
+      border-radius: 10px;
+      width: 360px;
+      max-width: calc(100% - 32px);
+      box-shadow: 0 8px 28px rgba(0,0,0,0.18);
+      text-align: center;
+    }
+
+    .modal-card h3 {
+      margin: 0 0 12px 0;
+      font-size: 1.05rem;
+      color: #111827;
+      font-weight: 700;
+    }
+
+    .modal-card p {
+      margin: 0 0 18px 0;
+      color: #374151;
+    }
+
+    .modal-actions { display: flex; justify-content: center; gap: 12px; }
+    .modal-actions .btn-excluir { padding: 8px 16px; border-radius: 8px; }
+    .modal-actions .btn-cancelar { padding: 8px 16px; border-radius: 8px; }
+
+    /* Notificação pequena (mantive caso queira usar) */
+    .notificacao {
+      position: fixed;
+      top: 10px;
+      right: 12px;
+      padding: 10px 14px;
+      background: #000;
+      color: #fff;
+      border-radius: 8px;
+      display: none;
+      z-index: 13000;
+    }
+
+    /* responsivo simples */
+    @media (max-width:420px) {
+      .modal-card { width: 92%; padding: 16px; }
+    }
+
+      /* Aplica o mesmo estilo de input ao select */
+  select#tipo {
+    width: 100%;
+    padding: 0.375rem 0.75rem;
+    font-size: 1rem;
+    line-height: 1.5;
+    color: #495057;
+    background-color: #fff;
+    background-clip: padding-box;
+    border: 1px solid #ced4da;
+    border-radius: 0.25rem;
+    transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+  }
+
+  select#tipo:focus {
+    border-color: #86b7fe;
+    outline: 0;
+    box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+  }
+
+  select#marca {
+  width: 100%;
+  padding: 0.375rem 0.75rem;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: #495057;
+  background-color: #fff;
+  background-clip: padding-box;
+  border: 1px solid #ced4da;
+  border-radius: 0.25rem;
+  transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+}
+
+select#marca:focus {
+  border-color: #86b7fe;
+  outline: 0;
+  box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+}
+
+
+  </style>
+</head>
+<body>
+  <div id="header-container"></div> <!-- Cabeçalho será inserido aqui -->
+
+  <!-- Mensagem flutuante central (reutilizada) -->
+  <div id="mensagem" class="msg-box" role="status" aria-live="polite"></div>
+
+<main>
+  <div class="page-title"><i class="fas fa-tractor"></i> Máquinas e Equipamentos</div>
+
+  <div class="action-buttons" id="tabelaButtons">
+    <button class="btn-novo" id="btnNovo"><i class="fas fa-plus"></i> Novo</button>
+
+    <button class="btn-excluir btn-desativado" id="btnExcluirSelecionados" disabled>
+      <i class="fas fa-trash"></i> Excluir Selecionados
+    </button>
+
+    <button class="btn-recarregar" id="btnRecarregar"><i class="fas fa-rotate-right"></i> Recarregar</button>
+  </div>
+
+  <div class="table-container" id="maquinasTabela">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:40px;text-align:center"><input type="checkbox" id="checkAll"></th>
+          <th style="width:90px">Código</th>
+          <th>Descrição</th>
+          <th>Modelo</th>
+          <th>Tipo</th>
+          <th>Marca</th>
+          <th style="width:80px">Ano</th>
+          <th style="width:70px">Ativo</th>
+        </tr>
+
+        <tr class="filters">
+          <th></th>
+          <th></th>
+          <th><input type="text" class="col-filter" data-col="2" placeholder="Filtrar..."></th>
+          <th><input type="text" class="col-filter" data-col="3" placeholder="Filtrar..."></th>
+          <th><input type="text" class="col-filter" data-col="4" placeholder="Filtrar..."></th>
+          <th><input type="text" class="col-filter" data-col="5" placeholder="Filtrar..."></th>
+          <th><input type="text" class="col-filter" data-col="6" placeholder="Filtrar..."></th>
+          <th><input type="text" class="col-filter" data-col="7" placeholder="Filtrar..."></th>
+        </tr>
+      </thead>
+      <tbody id="maquinasList"></tbody>
+    </table>
+  </div>
+
+  <!-- FORM -->
+  <div class="form-container" id="maquinaForm">
+    <div class="form-buttons">
+      <button class="btn-salvar" id="btnSalvar"><i class="fas fa-check"></i> Salvar</button>
+      <button class="btn-excluir" id="btnExcluir" style="display:none"><i class="fas fa-trash"></i> Excluir</button>
+      <button class="btn-cancelar" id="btnCancelar"><i class="fas fa-rotate-left"></i> Cancelar / Ver lista</button>
+    </div>
+
+    <form id="formDados" class="form-grid">
+      <div><label>Código</label><input type="text" id="codigo"></div>
+      <div><label>Descrição</label><input type="text" id="descricao"></div>
+      <div><label>Modelo</label><input type="text" id="modelo"></div>
+      <div>
+  <label for="tipo">Tipo</label>
+  <select id="tipo" name="tipo">
+    <option value="">-- Selecione uma máquina --</option>
+
+    <optgroup label="Máquinas Agrícolas">
+      <option value="trator">Trator</option>
+      <option value="arado">Arado</option>
+      <option value="grade">Grade</option>
+      <option value="plantadeira">Plantadeira / Semeadeira</option>
+      <option value="colheitadeira">Colheitadeira</option>
+      <option value="pulverizador">Pulverizador</option>
+      <option value="ensiladeira">Ensiladeira</option>
+      <option value="roçadeira">Roçadeira agrícola</option>
+    </optgroup>
+
+    <optgroup label="Máquinas de Transporte e Movimentação de Carga">
+      <option value="carreta">Carreta agrícola</option>
+      <option value="cacamba">Caçamba basculante</option>
+      <option value="empilhadeira">Empilhadeira</option>
+    </optgroup>
+
+    <optgroup label="Máquinas de Construção">
+      <option value="escavadeira">Escavadeira</option>
+      <option value="retroescavadeira">Retroescavadeira</option>
+      <option value="pa_carregadeira">Pá carregadeira</option>
+      <option value="motoniveladora">Motoniveladora</option>
+      <option value="compactador">Compactador / Rolo compressor</option>
+    </optgroup>
+
+    <optgroup label="Máquinas Especiais">
+      <option value="irrigador">Irrigador</option>
+      <option value="triturador">Triturador / Picador de madeira</option>
+      <option value="colheitadeira_cana">Colheitadeira de cana-de-açúcar</option>
+      <option value="pulverizador_aereo">Pulverizador aéreo (drone)</option>
+    </optgroup>
+  </select>
+</div>
+
+      <div>
+  <label for="marca">Marca</label>
+  <select id="marca">
+    <option value="">--Selecione uma marca--</option>
+    <option value="john_deere">John Deere</option>
+    <option value="massey_ferguson">Massey Ferguson</option>
+    <option value="valtra">Valtra</option>
+    <option value="new_holland">New Holland</option>
+    <option value="case_ih">Case IH</option>
+    <option value="claas">Claas</option>
+    <option value="fendt">Fendt</option>
+    <option value="kubota">Kubota</option>
+    <option value="agrale">Agrale</option>
+    <option value="deutz_fahr">Deutz-Fahr</option>
+    <option value="vence_tudo">Vence Tudo</option>
+    <option value="baldan">Baldan</option>
+    <option value="jacto">Jacto</option>
+    <option value="stara">Stara</option>
+    <option value="pulmic">Pulmic</option>
+    <option value="tatu_marchesan">Tatu Marchesan</option>
+    <option value="tigre">Tigre</option>
+    <option value="kuhn">Kuhn</option>
+    <option value="semeato">Semeato</option>
+    <option value="gherardi">Gherardi</option>
+  </select>
+</div>
+
+      <div><label>Ano</label><input type="number" id="ano"></div>
+      <div><label>Ativo</label><input type="checkbox" id="ativo" checked></div>
+    </form>
+  </div>
+</main>
+
+
+
+<!-- Notificação pequena (mantida, opcional) -->
+<div id="notificacao" class="notificacao" aria-hidden="true"></div>
+
+<!-- Modal de Confirmação de Exclusão -->
+<div class="modal fade" id="modalConfirmExcluir" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+
+      <div class="modal-header bg-danger text-white">
+        <h5 class="modal-title">
+          <i class="fas fa-triangle-exclamation"></i> Confirmar exclusão
+        </h5>
+        <button class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body">
+        <p id="msgConfirmacao" class="mb-0">
+          Deseja realmente excluir?
+        </p>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">
+          Cancelar
+        </button>
+        <button class="btn btn-danger" id="btnConfirmarExcluir">
+          Excluir
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+
+<script>
+
+const lista = document.getElementById("maquinasList");
+const filtros = document.querySelectorAll(".col-filter");
+const tabela = document.getElementById("maquinasTabela");
+const form = document.getElementById("maquinaForm");
+
+const btnExcluir = document.getElementById("btnExcluir");
+const btnExcluirSelecionados = document.getElementById("btnExcluirSelecionados");
+const checkAll = document.getElementById("checkAll");
+
+const codigo = document.getElementById("codigo");
+const descricao = document.getElementById("descricao");
+const modelo = document.getElementById("modelo");
+const tipo = document.getElementById("tipo");
+const marca = document.getElementById("marca");
+const ano = document.getElementById("ano");
+const ativo = document.getElementById("ativo");
+
+
+
+
+/* ------------------------------
+   ELEMENTOS
+   ------------------------------ */
+
+
+const msgBox = document.getElementById("mensagem");
+
+let linhaEditando = null;
+let callbackOnConfirm = null;
+let maquinas = JSON.parse(localStorage.getItem("maquinas") || "[]");
+
+/* ------------------------------
+   FUNÇÃO MENSAGEM CENTRAL
+   ------------------------------ */
+function mostrarMensagem(texto, classe = "msg-sucesso") {
+  msgBox.className = "msg-box " + classe;
+  msgBox.textContent = texto;
+  msgBox.style.display = "block";
+  // for simple fade in
+  setTimeout(() => { msgBox.style.opacity = 1; }, 10);
+  setTimeout(() => {
+    msgBox.style.opacity = 0;
+    setTimeout(() => { msgBox.style.display = "none"; }, 250);
+  }, 2000);
+}
+
+/* ------------------------------
+   FUNÇÕES LOCAIS (dados / UI)
+   ------------------------------ */
+function salvarDados() {
+  localStorage.setItem("maquinas", JSON.stringify(maquinas));
+  renderTabela();
+  renderTratores();
+
+}
+
+function gerarCodigo() {
+  const nums = maquinas.map(m => Number(m.codigo)).filter(n => !isNaN(n));
+  const ultimo = nums.length ? Math.max(...nums) : 0;
+  return String(ultimo + 1).padStart(4, "0");
+}
+
+/* ------------------------------
+   RENDER TABELA / FILTROS / CHECKBOXES
+   ------------------------------ */
+function renderTabela() {
+  lista.innerHTML = "";
+  maquinas.forEach((m, index) => {
+    const row = lista.insertRow();
+    row.insertCell().innerHTML = `<input type="checkbox" class="chkItem" data-index="${index}">`;
+    row.insertCell().textContent = m.codigo;
+    row.insertCell().textContent = m.descricao;
+    row.insertCell().textContent = m.modelo;
+    row.insertCell().textContent = m.tipo;
+    row.insertCell().textContent = m.marca;
+    row.insertCell().textContent = m.ano;
+    row.insertCell().textContent = m.ativo;
+
+    row.addEventListener("click", (e) => {
+      if (e.target.tagName === "INPUT") return;
+      editarMaquina(index);
+    });
+  });
+
+  // attach change handlers to checkboxes
+  document.querySelectorAll(".chkItem").forEach(cb => {
+    cb.addEventListener("change", atualizarEstadoBotaoExcluir);
+  });
+
+  atualizarEstadoBotaoExcluir();
+  applyFilters();
+}
+
+function applyFilters() {
+  const map = {};
+  filtros.forEach(f => map[f.dataset.col] = f.value.trim().toLowerCase());
+
+  document.querySelectorAll("#maquinasList tr").forEach(tr => {
+    const cells = tr.querySelectorAll("td");
+    let visible = true;
+    Object.keys(map).forEach(col => {
+      const filter = map[col];
+      if (!filter) return;
+      const cell = cells[col];
+      const text = cell ? cell.innerText.toLowerCase() : "";
+      if (!text.includes(filter)) visible = false;
+    });
+    tr.style.display = visible ? "" : "none";
+  });
+}
+
+filtros.forEach(f => f.addEventListener("input", applyFilters));
+
+/* ------------------------------
+   CONTROLES: novo / editar / cancelar / salvar
+   ------------------------------ */
+document.getElementById("btnNovo").addEventListener("click", () => {
+  linhaEditando = null;
+  tabela.style.display = "none";
+  document.getElementById("tabelaButtons").style.display = "none";
+  form.style.display = "block";
+  btnExcluir.style.display = "none";
+  document.getElementById("formDados").reset();
+  codigo.value = gerarCodigo();
+});
+
+function editarMaquina(index) {
+  linhaEditando = index;
+  const m = maquinas[index];
+  tabela.style.display = "none";
+  document.getElementById("tabelaButtons").style.display = "none";
+  form.style.display = "block";
+  btnExcluir.style.display = "inline-block";
+
+  codigo.value = m.codigo;
+  descricao.value = m.descricao;
+  modelo.value = m.modelo;
+  tipo.value = m.tipo;
+  marca.value = m.marca;
+  ano.value = m.ano;
+  ativo.checked = m.ativo === "Sim";
+}
+
+document.getElementById("btnCancelar").addEventListener("click", () => {
+  form.style.display = "none";
+  tabela.style.display = "block";
+  document.getElementById("tabelaButtons").style.display = "flex";
+  linhaEditando = null;
+  checkAll.checked = false;
+});
+
+document.getElementById("btnSalvar").addEventListener("click", () => {
+  const dados = {
+    codigo: codigo.value,
+    descricao: descricao.value,
+    modelo: modelo.value,
+    tipo: tipo.value,
+    marca: marca.value,
+    ano: ano.value,
+    ativo: ativo.checked ? "Sim" : "Não"
+  };
+
+  if (linhaEditando !== null) {
+    maquinas[linhaEditando] = dados;
+    salvarDados();
+    renderTratores(); // <<< Adicionado
+    mostrarMensagem("Salvo com sucesso!", "msg-editar");
+  } else {
+    maquinas.push(dados);
+    salvarDados();
+    renderTratores(); // <<< Adicionado
+    mostrarMensagem("Adicionado com sucesso!", "msg-sucesso");
+  }
+
+  // voltar
+  document.getElementById("btnCancelar").click();
+});
+
+/* ------------------------------
+   EXCLUIR: único e múltiplos usando o modal estilo B
+   ------------------------------ */
+
+// botão excluir dentro do formulário (excluir único)
+btnExcluir.addEventListener("click", () => {
+  if (linhaEditando === null) return;
+
+  abrirConfirmacao(
+    "Deseja realmente excluir este registro?",
+    () => {
+      maquinas.splice(linhaEditando, 1);
+      salvarDados();
+      mostrarMensagem("Registro excluído", "msg-excluir");
+      document.getElementById("btnCancelar").click();
+    }
+  );
+});
+
+// botão excluir selecionados (lista)
+btnExcluirSelecionados.addEventListener("click", () => {
+  const selecionados = [...document.querySelectorAll(".chkItem:checked")]
+    .map(cb => Number(cb.dataset.index));
+
+  if (!selecionados.length) return;
+
+  abrirConfirmacao(
+    `Deseja excluir ${selecionados.length} registro(s)?`,
+    () => {
+      selecionados.sort((a,b) => b - a).forEach(i => maquinas.splice(i, 1));
+      salvarDados();
+      mostrarMensagem("Registros excluídos", "msg-excluir");
+    }
+  );
+});
+
+
+/* ------------------------------
+   BOTÃO 'EXCLUIR SELECIONADOS' - estado
+   ------------------------------ */
+function atualizarEstadoBotaoExcluir() {
+  const selecionados = document.querySelectorAll(".chkItem:checked").length;
+  if (selecionados > 0) {
+    btnExcluirSelecionados.classList.remove("btn-desativado");
+    btnExcluirSelecionados.classList.add("btn-excluir-ativo");
+    btnExcluirSelecionados.disabled = false;
+  } else {
+    btnExcluirSelecionados.classList.remove("btn-excluir-ativo");
+    btnExcluirSelecionados.classList.add("btn-desativado");
+    btnExcluirSelecionados.disabled = true;
+  }
+}
+
+/* ------------------------------
+   MARCAR TODOS
+   ------------------------------ */
+checkAll.addEventListener("change", (e) => {
+  document.querySelectorAll(".chkItem").forEach(cb => cb.checked = e.target.checked);
+  atualizarEstadoBotaoExcluir();
+});
+
+/* ------------------------------
+   RECARREGAR (com mensagem)
+   ------------------------------ */
+document.getElementById("btnRecarregar").addEventListener("click", () => {
+  maquinas = JSON.parse(localStorage.getItem("maquinas") || "[]");
+  renderTabela();
+  renderTratores(); // <<< Adicionado
+  mostrarMensagem("Página recarregada", "msg-atualizado");
+});
+
+/* ------------------------------
+   INICIALIZAÇÃO
+   ------------------------------ */
+renderTabela();
+
+/* ------------------------------
+   Carregar header.html (se existir)
+   ------------------------------ */
+fetch("header.html")
+  .then(resp => resp.text())
+  .then(data => {
+    document.getElementById("header-container").innerHTML = data;
+  })
+  .catch(err => {/* header é opcional, ignore se não existir */});
+
+  function renderTratores() {
+  const tabelaTratores = document.getElementById("tratoresList"); // tbody da tabela de tratores
+  if (!tabelaTratores) return;
+
+  tabelaTratores.innerHTML = "";
+  maquinas.forEach(m => {
+    if (m.tipo.toLowerCase() === "trator") { // filtra só tratores
+      const row = document.createElement("tr");
+      row.innerHTML = `
+        <td>${m.codigo}</td>
+        <td>${m.descricao}</td>
+        <td>${m.modelo}</td>
+        <td>${m.marca}</td>
+        <td>${m.ano}</td>
+      `;
+      tabelaTratores.appendChild(row);
+    }
+  });
+}
+window.addEventListener("storage", (event) => {
+  if (event.key === "maquinas") {
+    renderTabela();   // atualiza tabela geral
+    renderTratores(); // atualiza tabela de tratores
+  }
+});
+
+
+</script>
+
+<script>
+let acaoConfirmada = null;
+const modalBootstrap = new bootstrap.Modal(
+  document.getElementById("modalConfirmExcluir")
+);
+
+// função genérica de confirmação
+function abrirConfirmacao(mensagem, callback) {
+  document.getElementById("msgConfirmacao").innerText = mensagem;
+  acaoConfirmada = callback;
+  modalBootstrap.show();
+}
+
+// botão confirmar exclusão
+document.getElementById("btnConfirmarExcluir").onclick = function () {
+  if (typeof acaoConfirmada === "function") acaoConfirmada();
+  acaoConfirmada = null;
+  modalBootstrap.hide();
+};
+</script>
+
+</body>
+</html>

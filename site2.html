@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Painel do Sistema</title>
+
+  <!-- ÍCONES -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      background: #f3f4f6;
+      display: flex;
+      height: 100vh;
+    }
+
+    /* ================= MENU LATERAL ================ */
+    .sidebar {
+      width: 230px;
+      background: #1f2937;
+      color: white;
+      padding: 20px 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sidebar h2 {
+      text-align: center;
+      margin-bottom: 30px;
+      font-size: 1.3rem;
+    }
+
+    .sidebar a {
+      padding: 15px 20px;
+      text-decoration: none;
+      color: #d1d5db;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      transition: 0.2s;
+    }
+
+    .sidebar a:hover {
+      background: #374151;
+      color: white;
+    }
+
+    .sidebar a.active {
+      background: #111827;
+      color: #fff;
+    }
+
+    /* ================= CONTEÚDO PRINCIPAL ================ */
+    .content {
+      flex: 1;
+      padding: 20px 30px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 25px;
+    }
+
+    header h1 {
+      font-size: 1.6rem;
+      color: #374151;
+    }
+
+    header .user {
+      font-weight: bold;
+      color: #374151;
+    }
+
+    /* ================= CARDS ================ */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+
+    .card {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      display: flex;
+      gap: 15px;
+      align-items: center;
+    }
+
+    .card i {
+      font-size: 30px;
+      color: #16a34a;
+    }
+
+    .card div h3 {
+      margin-bottom: 5px;
+      color: #374151;
+    }
+
+    /* ================= TABELA ================ */
+    table {
+      width: 100%;
+      background: white;
+      border-radius: 10px;
+      overflow: hidden;
+      border-collapse: collapse;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+
+    th, td {
+      padding: 12px;
+      border-bottom: 1px solid #e5e7eb;
+      text-align: left;
+    }
+
+    th {
+      background: #f9fafb;
+      font-weight: bold;
+      color: #374151;
+    }
+
+    tr:hover td {
+      background: #f3f4f6;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =============== MENU LATERAL =============== -->
+  <div class="sidebar">
+    <h2>Meu Sistema</h2>
+
+    <a class="active"><i class="fas fa-chart-line"></i> Dashboard</a>
+    <a><i class="fas fa-seedling"></i> Culturas</a>
+    <a><i class="fas fa-dumpster"></i> Máquinas</a>
+    <a><i class="fas fa-file-invoice"></i> Relatórios</a>
+    <a><i class="fas fa-gear"></i> Configurações</a>
+  </div>
+
+  <!-- =============== CONTEÚDO PRINCIPAL =============== -->
+  <div class="content">
+
+    <header>
+      <h1>Dashboard do Sistema</h1>
+      <div class="user"><i class="fas fa-user"></i> Administrador</div>
+    </header>
+
+    <!-- =============== CARDS =============== -->
+    <div class="cards">
+      <div class="card">
+        <i class="fas fa-seedling"></i>
+        <div>
+          <h3>Culturas Registradas</h3>
+          <span>23</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <i class="fas fa-tractor"></i>
+        <div>
+          <h3>Máquinas Ativas</h3>
+          <span>7</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <i class="fas fa-users"></i>
+        <div>
+          <h3>Usuários do Sistema</h3>
+          <span>4</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <i class="fas fa-file"></i>
+        <div>
+          <h3>Relatórios Emitidos</h3>
+          <span>12</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- =============== TABELA =============== -->
+    <h2 style="margin-bottom: 10px; color:#374151">Últimas Atividades</h2>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Data</th>
+          <th>Usuário</th>
+          <th>Ação</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <tr>
+          <td>16/11/2025</td>
+          <td>Admin</td>
+          <td>Adicionou nova cultura</td>
+        </tr>
+        <tr>
+          <td>15/11/2025</td>
+          <td>João</td>
+          <td>Editou relatório</td>
+        </tr>
+        <tr>
+          <td>14/11/2025</td>
+          <td>Maria</td>
+          <td>Cadastrou usuário</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+</body>
+</html>

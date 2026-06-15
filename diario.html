@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Checklist Diário - Trator</title>
+
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
+
+  <style>
+    body { background: #f5f5f5; }
+    #headerContainer { width:100%; height:70px; margin-bottom:15px; }
+
+    .table-container { background:#fff; padding:18px; border-radius:10px; box-shadow:0 2px 8px rgba(0,0,0,0.1); }
+    .btn-novo { background-color:#198754; color:white; }
+    .btn-reload { background-color:#e9ecef; }
+
+    .linha-click { cursor:pointer; }
+    .linha-click:hover { background:#e9f5ff !important; }
+
+    .modal-header i { color:#198754; margin-right:6px; }
+    h5 { margin-top:15px; font-weight:600; color:#333; }
+
+    #previewFoto { width:150px; height:120px; object-fit:cover; border:1px solid #bbb; border-radius:4px; display:none; }
+
+    /* centered toast */
+    .toast-custom {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%) scale(0.85);
+      z-index: 9999;
+      min-width: 260px;
+      padding: 14px 20px;
+      border-radius: 10px;
+      color: #fff;
+      text-align: center;
+      opacity: 0;
+      transition: 0.18s ease;
+      pointer-events: none;
+    }
+    .toast-custom.show { opacity: 1; transform: translate(-50%, -50%) scale(1); pointer-events: auto; }
+    .toast-custom.ok { background: #16a34a; }
+    .toast-custom.err { background: #dc2626; }
+
+    /* small checkbox column */
+    th.checkbox-col, td.checkbox-col { width: 44px; text-align:center; }
+
+    /* botão Excluir Selecionados sempre com fundo vermelho, mesmo desabilitado */
+/* botão Excluir Selecionados desabilitado */
+#btnExcluirSelecionados:disabled {
+    background-color: #f5c2c7; /* vermelho claro */
+    border-color: #f5c2c7;     /* borda combinando */
+    color: #fff;               /* texto branco */
+    opacity: 1;                /* não fica esmaecido */
+    pointer-events: none;      /* mantém desabilitado */
+}
+
+
+
+  </style>
+</head>
+<body>
+
+  <div id="headerContainer"></div>
+
+  <script>
+    fetch("header.html").then(r=>r.text()).then(h=>document.getElementById("headerContainer").innerHTML = h).catch(()=>{});
+  </script>
+
+  <div class="container mt-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h2><i class="fa-solid fa-clipboard-check"></i> Checklist Diário – Trator</h2>
+
+      <div>
+        <button class="btn btn-novo me-2" id="btnNovo"><i class="fas fa-plus"></i> Novo</button>
+        <button class="btn btn-reload me-2" id="btnRecarregar"><i class="fas fa-sync"></i> Recarregar</button>
+        <button class="btn btn-outline-danger"id="btnExcluirSelecionados"disabled><i class="fas fa-trash"></i> Excluir Selecionados
+</button>
+
+      </div>
+    </div>
+
+    <div class="table-container">
+      <table class="table table-hover" id="tblCheck">
+        <thead>
+          <tr>
+            <th class="checkbox-col"><input type="checkbox" id="checkTodos"></th>
+            <th>ID</th>
+            <th>Data</th>
+            <th>Operador</th>
+            <th>Trator</th>
+            <th>Status Geral</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyChecks">
+          <!-- linhas serão renderizadas via JS -->
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- MODAL -->
+  <div class="modal fade" id="checkModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+      <div class="modal-content">
+
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="fas fa-tractor"></i> Checklist Diário - Trator</h5>
+          <button class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        </div>
+
+        <div class="modal-body">
+          <form id="formChecklist">
+            <input type="hidden" id="inpId">
+            <div class="row g-3">
+              <h5>Identificação</h5>
+
+              <div class="col-md-3">
+                <label>Data</label>
+                <input type="date" id="inpData" class="form-control">
+              </div>
+
+              <div class="col-md-3">
+                <label>Operador</label>
+                <select id="inpOperador" class="form-select">
+                  <option value="">Selecione um operador</option>
+                </select>
+              </div>
+
+
+              <div class="col-md-3">
+                  <label>Trator</label>
+                    <select id="inpTrator" class="form-select">
+                      <option value="">Selecione um trator</option>
+                    </select>
+              </div>
+
+
+              <div class="col-md-3">
+                <label>Horímetro Inicial</label>
+                <input type="number" id="inpHInicial" class="form-control">
+              </div>
+
+              <div class="col-md-3">
+                <label>Horímetro Final</label>
+                <input type="number" id="inpHFinal" class="form-control">
+              </div>
+
+              <h5>Motor</h5>
+
+              <div class="col-md-4">
+                <label>Óleo do motor</label>
+                <select id="inpOleo" class="form-select">
+                  <option>Ok</option><option>Baixo</option><option>Vazamento</option>
+                </select>
+              </div>
+
+              <div class="col-md-4">
+                <label>Nível de água</label>
+                <select id="inpAgua" class="form-select">
+                  <option>Ok</option><option>Baixo</option><option>Vazamento</option>
+                </select>
+              </div>
+
+              <div class="col-md-4">
+                <label>Correias</label>
+                <select id="inpCorreias" class="form-select">
+                  <option>Ok</option><option>Desgastada</option><option>Solta</option>
+                </select>
+              </div>
+
+              <h5>Implemento</h5>
+
+              <div class="col-md-4">
+                <label>Implemento instalado?</label>
+                <select id="inpImp" class="form-select">
+                  <option>Não</option><option>Sim</option>
+                </select>
+              </div>
+
+              <div class="col-md-4">
+                <label>Nome do implemento</label>
+                <input id="inpImpNome" type="text" class="form-control">
+              </div>
+
+              <div class="col-md-4">
+                <label>Condições do implemento</label>
+                <select id="inpImpCond" class="form-select">
+                  <option>Ok</option><option>Desgastado</option><option>Quebrado</option><option>Solto</option>
+                </select>
+              </div>
+
+              <h5>Segurança</h5>
+
+              <div class="col-md-4">
+                <label>Cinto de segurança</label>
+                <select id="inpCinto" class="form-select"><option>Ok</option><option>Danificado</option></select>
+              </div>
+
+              <div class="col-md-4">
+                <label>Retrovisores</label>
+                <select id="inpRetro" class="form-select"><option>Ok</option><option>Quebrado</option></select>
+              </div>
+
+              <div class="col-md-4">
+                <label>Extintor</label>
+                <select id="inpExt" class="form-select"><option>Ok</option><option>Vencido</option><option>Ausente</option></select>
+              </div>
+
+              <div class="col-md-4">
+                <label>Alarmes / Sinal</label>
+                <select id="inpAlarm" class="form-select"><option>Ok</option><option>Falhando</option><option>Inoperante</option></select>
+              </div>
+
+              <h5>Foto do equipamento</h5>
+              <div class="col-md-6">
+                <input type="file" id="inpFoto" class="form-control" accept="image/*">
+              </div>
+              <div class="col-md-6">
+                <img id="previewFoto" alt="preview">
+              </div>
+
+              <h5>Observações</h5>
+              <div class="col-md-12">
+                <textarea id="inpObs" class="form-control" rows="3"></textarea>
+              </div>
+
+            </div>
+          </form>
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn btn-success" id="btnSalvarModal"><i class="fas fa-check"></i> Salvar</button>
+          <button class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button class="btn btn-danger" id="btnExcluirModal"><i class="fas fa-trash"></i> Excluir</button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast-custom"></div>
+
+  <!-- Modal de Confirmação de Exclusão -->
+<div class="modal fade" id="modalConfirmExcluir" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+
+      <div class="modal-header bg-danger text-white">
+        <h5 class="modal-title">
+          <i class="fas fa-triangle-exclamation"></i> Confirmar exclusão
+        </h5>
+        <button class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body">
+        <p class="mb-0">Deseja realmente excluir este registro?</p>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button class="btn btn-danger" id="btnConfirmarExcluir">Excluir</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+(function(){
+
+  //Chamar a function Operadores
+  popularOperadores();
+  popularTratores();  // agora o select de tratores também é preenchido
+
+  // === Instâncias de modais e elementos ===
+  const bsModal = new bootstrap.Modal(document.getElementById('checkModal'));
+  const bsConfirm = new bootstrap.Modal(document.getElementById('modalConfirmExcluir'));
+  const tbody = document.getElementById('tbodyChecks');
+  const btnNovo = document.getElementById('btnNovo');
+  const btnRecarregar = document.getElementById('btnRecarregar');
+  const btnExcluirSelecionados = document.getElementById('btnExcluirSelecionados');
+  const checkTodos = document.getElementById('checkTodos');
+  const toastEl = document.getElementById('toast');
+
+  const btnSalvarModal = document.getElementById('btnSalvarModal');
+  const btnExcluirModal = document.getElementById('btnExcluirModal');
+  const btnConfirmarExcluir = document.getElementById('btnConfirmarExcluir');
+
+  const inpId = document.getElementById('inpId');
+  const inpData = document.getElementById('inpData');
+  const inpOperador = document.getElementById('inpOperador');
+  const inpTrator = document.getElementById('inpTrator');
+  const inpHInicial = document.getElementById('inpHInicial');
+  const inpHFinal = document.getElementById('inpHFinal');
+  const inpOleo = document.getElementById('inpOleo');
+  const inpAgua = document.getElementById('inpAgua');
+  const inpCorreias = document.getElementById('inpCorreias');
+  const inpImp = document.getElementById('inpImp');
+  const inpImpNome = document.getElementById('inpImpNome');
+  const inpImpCond = document.getElementById('inpImpCond');
+  const inpCinto = document.getElementById('inpCinto');
+  const inpRetro = document.getElementById('inpRetro');
+  const inpExt = document.getElementById('inpExt');
+  const inpAlarm = document.getElementById('inpAlarm');
+  const inpFoto = document.getElementById('inpFoto');
+  const previewFoto = document.getElementById('previewFoto');
+  const inpObs = document.getElementById('inpObs');
+
+  let excluirContexto = null;
+  let excluirId = null;
+
+  const STORAGE_KEY = 'checklist_trator_v1';
+  let data = loadData();
+
+  renderTable();
+
+  // === Funções básicas ===
+  function newId(){
+    const max = data.reduce((m,r)=>Math.max(m,parseInt(r.id||0)),0);
+    return String(max+1).padStart(3,'0');
+  }
+
+  function loadData(){
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw){
+        const seed = [{
+          id:'001', date:'2025-11-14', operador:'Marcos Souza', trator:'Trator Massey 275', status:'Aprovado',
+          hIni:'', hFim:'', oleo:'Ok', agua:'Ok', correias:'Ok',
+          imp:'Não', impNome:'', impCond:'Ok', cinto:'Ok', retro:'Ok', ext:'Ok', alarm:'Ok',
+          foto:'', obs:''
+        }];
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(seed));
+        return seed;
+      }
+      return JSON.parse(raw);
+    } catch(e){ console.error(e); return []; }
+  }
+
+  function saveData(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+
+  function showToast(msg, type='ok', ms=1500){
+    toastEl.textContent = msg;
+    toastEl.className = 'toast-custom ' + (type==='ok'?'ok':'err') + ' show';
+    setTimeout(()=>toastEl.className='toast-custom '+(type==='ok'?'ok':'err'), ms);
+  }
+
+  function renderTable(){
+    tbody.innerHTML = '';
+    data.forEach(item=>{
+      const tr = document.createElement('tr');
+      tr.dataset.id = item.id;
+      tr.className = 'linha-click';
+      tr.innerHTML = `
+        <td class="checkbox-col text-center"><input type="checkbox" class="row-check"></td>
+        <td>${item.id}</td>
+        <td>${item.date||''}</td>
+        <td>${item.operador||''}</td>
+        <td>${item.trator||''}</td>
+        <td>${item.status||''}</td>
+      `;
+      tr.addEventListener('click', e=>{
+        if(e.target.classList.contains('row-check')) return;
+        openEdit(item.id);
+      });
+      tbody.appendChild(tr);
+    });
+    updateExcluirSelecionados();
+  }
+
+  function updateExcluirSelecionados(){
+    const qtd = document.querySelectorAll('.row-check:checked').length;
+    if(qtd===0){
+      btnExcluirSelecionados.disabled = true;
+      btnExcluirSelecionados.classList.remove('btn-danger');
+      btnExcluirSelecionados.classList.add('btn-outline-danger');
+    } else {
+      btnExcluirSelecionados.disabled = false;
+      btnExcluirSelecionados.classList.remove('btn-outline-danger');
+      btnExcluirSelecionados.classList.add('btn-danger');
+    }
+  }
+
+  function clearForm(){
+    inpId.value = '';
+    inpData.value = '';
+    inpOperador.value = '';
+    inpTrator.value = '';
+    inpHInicial.value = '';
+    inpHFinal.value = '';
+    inpOleo.value = 'Ok';
+    inpAgua.value = 'Ok';
+    inpCorreias.value = 'Ok';
+    inpImp.value = 'Não';
+    inpImpNome.value = '';
+    inpImpCond.value = 'Ok';
+    inpCinto.value = 'Ok';
+    inpRetro.value = 'Ok';
+    inpExt.value = 'Ok';
+    inpAlarm.value = 'Ok';
+    inpObs.value = '';
+    previewFoto.style.display = 'none';
+    inpFoto.value = '';
+  }
+
+  function openEdit(id){
+    popularOperadores(); // atualiza a lista
+    const item = data.find(r=>r.id===id);
+    if(!item) return;
+    fillForm(item);
+    inpId.value = item.id;
+    btnExcluirModal.style.display = 'inline-block';
+    bsModal.show();
+  }
+
+  function fillForm(item){
+    inpData.value = item.date||'';
+    const select = inpOperador;
+    select.value = item.operador || ''; // seleciona o operador correto
+    inpTrator.value = item.trator || '';
+    inpHInicial.value = item.hIni||'';
+    inpHFinal.value = item.hFim||'';
+    inpOleo.value = item.oleo||'Ok';
+    inpAgua.value = item.agua||'Ok';
+    inpCorreias.value = item.correias||'Ok';
+    inpImp.value = item.imp||'Não';
+    inpImpNome.value = item.impNome||'';
+    inpImpCond.value = item.impCond||'Ok';
+    inpCinto.value = item.cinto||'Ok';
+    inpRetro.value = item.retro||'Ok';
+    inpExt.value = item.ext||'Ok';
+    inpAlarm.value = item.alarm||'Ok';
+    inpObs.value = item.obs||'';
+    if(item.foto){
+      previewFoto.src = item.foto;
+      previewFoto.style.display = 'block';
+    } else {
+      previewFoto.style.display = 'none';
+    }
+  }
+
+  // === Botão Novo ===
+  btnNovo.addEventListener('click', ()=>{
+    popularOperadores(); // atualiza a lista
+    const id = newId();
+    clearForm();
+    inpId.value = id;
+    inpData.value = new Date().toISOString().slice(0,10);
+    btnExcluirModal.style.display = 'none';
+    bsModal.show();
+    showToast('Novo registro pronto', 'ok', 900);
+  });
+
+  // === Botão Recarregar ===
+  btnRecarregar.addEventListener('click', ()=>{
+    data = loadData();
+    renderTable();
+    showToast('Recarregado', 'ok', 800);
+  });
+
+  // === Checkbox geral e seleção múltipla ===
+  checkTodos.addEventListener('change', ()=>{
+    document.querySelectorAll('.row-check').forEach(cb=>cb.checked=checkTodos.checked);
+    updateExcluirSelecionados();
+  });
+
+  document.addEventListener('change', e=>{
+    if(e.target.classList.contains('row-check')) updateExcluirSelecionados();
+  });
+
+  // === Salvar modal ===
+  btnSalvarModal.addEventListener('click', ()=>{
+    const id = inpId.value || newId();
+    const item = {
+      id: id,
+      date: inpData.value,
+      operador: inpOperador.value,
+      trator: inpTrator.value,
+      status: computeStatus(),
+      hIni: inpHInicial.value,
+      hFim: inpHFinal.value,
+      oleo: inpOleo.value,
+      agua: inpAgua.value,
+      correias: inpCorreias.value,
+      imp: inpImp.value,
+      impNome: inpImpNome.value,
+      impCond: inpImpCond.value,
+      cinto: inpCinto.value,
+      retro: inpRetro.value,
+      ext: inpExt.value,
+      alarm: inpAlarm.value,
+      foto: previewFoto.src || '',
+      obs: inpObs.value
+    };
+
+    const idx = data.findIndex(r=>r.id===id);
+    if(idx>=0) data[idx]=item;
+    else data.push(item);
+
+    saveData();
+    renderTable();
+    bsModal.hide();
+    showToast('Salvo', 'ok');
+  });
+
+  // === Computar status simples ===
+  function computeStatus(){
+    const bad = [inpOleo, inpAgua, inpCorreias, inpExt, inpCinto, inpRetro, inpAlarm]
+      .some(i=>i.value && !i.value.toLowerCase().includes('ok'));
+    return bad?'Revisar':'Aprovado';
+  }
+
+  // === Foto preview ===
+  inpFoto.addEventListener('change', function(){
+    const f = this.files[0];
+    if(!f) return;
+    const reader = new FileReader();
+    reader.onload = function(e){
+      previewFoto.src = e.target.result;
+      previewFoto.style.display='block';
+    };
+    reader.readAsDataURL(f);
+  });
+
+  // === Excluir modal individual ===
+  btnExcluirModal.addEventListener('click', ()=>{
+    excluirContexto = 'individual';
+    excluirId = inpId.value;
+    bsConfirm.show();
+  });
+
+  // === Excluir selecionados ===
+  btnExcluirSelecionados.addEventListener('click', ()=>{
+    excluirContexto = 'selecionados';
+    bsConfirm.show();
+  });
+
+  // === Confirmação de exclusão ===
+  btnConfirmarExcluir.addEventListener('click', ()=>{
+    if(excluirContexto==='individual' && excluirId){
+      data = data.filter(r=>r.id!==excluirId);
+    } else if(excluirContexto==='selecionados'){
+      const sel = [...document.querySelectorAll('.row-check:checked')]
+        .map(cb=>cb.closest('tr').dataset.id);
+      data = data.filter(r=>!sel.includes(r.id));
+    }
+    saveData();
+    renderTable();
+    bsConfirm.hide();
+    bsModal.hide();
+    showToast('Registro(s) excluído(s)', 'err');
+    excluirContexto=null; excluirId=null;
+  });
+
+})();
+
+function popularOperadores() {
+  const select = document.getElementById('inpOperador');
+  select.innerHTML = '<option value="">Selecione um operador</option>'; // reset
+
+  const funcionarios = JSON.parse(localStorage.getItem('funcionarios') || '[]');
+  funcionarios.forEach(f => {
+    const opt = document.createElement('option');
+    opt.value = f.nome;
+    opt.textContent = f.nome;
+    select.appendChild(opt);
+  });
+}
+
+
+function popularTratores() {
+  const select = document.getElementById('inpTrator');
+  select.innerHTML = '<option value="">Selecione um trator</option>'; // reset
+
+  // pegar máquinas do primeiro app
+  const maquinas = JSON.parse(localStorage.getItem('maquinas') || '[]');
+
+  // filtrar apenas as do tipo "Trator"
+  const tratores = maquinas.filter(m => m.tipo && m.tipo.toLowerCase() === 'trator');
+
+  // popular select
+  tratores.forEach(t => {
+    const opt = document.createElement('option');
+    opt.value = t.descricao; // ou t.modelo se preferir
+    opt.textContent = t.descricao;
+    select.appendChild(opt);
+  });
+}
+
+
+</script>
+
+
+</body>
+</html>

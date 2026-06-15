@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Teste API Plugfield</title>
+</head>
+
+<body>
+  <h1>Carregando dados da Plugfield...</h1>
+  <p>Abra o console (F12) para ver os resultados.</p>
+
+<script>
+async function loadPlugfieldData() {
+  try {
+
+    console.log("🔄 Iniciando login na API Plugfield...");
+
+    /* ==========================================================
+       1. LOGIN → TOKEN
+    ========================================================== */
+    const loginResp = await fetch("https://wdg.plugfield.com.br/api/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: "jleite@gdmseeds.com",
+        password: "b72a02"
+      })
+    });
+
+    const loginData = await loginResp.json();
+    const token = loginData.token;
+
+    console.log("✔ Login OK. Token recebido:");
+
+    /* ==========================================================
+       2. LISTAR DISPOSITIVOS
+    ========================================================== */
+    console.log("🔄 Buscando dispositivos...");
+
+    const devicesResp = await fetch("https://wdg.plugfield.com.br/api/device", {
+      headers: {
+        "Authorization": `Bearer ${token}`,
+        "api-key": "zypaq5RfjY12QTxAwpJyv6uIK8XiqyiS1oUyX7Ah"
+      }
+    });
+
+    const devices = await devicesResp.json();
+
+    localStorage.setItem("plugfield_devices", JSON.stringify(devices));
+    console.log("✔ Dispositivos salvos no LocalStorage:", devices);
+
+    /* ==========================================================
+       3. PEGAR MEDIÇÕES + CLIMA DE CADA DISPOSITIVO
+    ========================================================== */
+
+    for (const dev of devices) {
+
+      const deviceId = dev.id;
+
+      console.log(`🔄 Buscando medições do dispositivo ${deviceId}...`);
+
+      const measurementsResp = await fetch(
+        `https://wdg.plugfield.com.br/api/device/${deviceId}/measurements`,
+        {
+          headers: {
+            "Authorization": `Bearer ${token}`,
+            "api-key": "zypaq5RfjY12QTxAwpJyv6uIK8XiqyiS1oUyX7Ah"
+          }
+        }
+      );
+      const measurements = await measurementsResp.json();
+
+      console.log(`🔄 Buscando clima do dispositivo ${deviceId}...`);
+
+      const weatherResp = await fetch(
+        `https://wdg.plugfield.com.br/api/device/${deviceId}/weather`,
+        {
+          headers: {
+            "Authorization": `Bearer ${token}`,
+            "api-key": "zypaq5RfjY12QTxAwpJyv6uIK8XiqyiS1oUyX7Ah"
+          }
+        }
+      );
+      const weather = await weatherResp.json();
+
+      /* ==========================================================
+         4. SALVAR NO LOCALSTORAGE
+      ========================================================== */
+
+      const oldData = JSON.parse(localStorage.getItem("plugfield_data") || "{}");
+
+      oldData[deviceId] = {
+        device: dev,
+        measurements,
+        weather,
+        updated_at: new Date().toISOString()
+      };
+
+      localStorage.setItem("plugfield_data", JSON.stringify(oldData));
+
+      console.log(`✔ Dados do dispositivo ${deviceId} salvos.`);
+    }
+
+    console.log("🎉 Todos os dados foram baixados e gravados no LocalStorage.");
+
+  } catch (err) {
+    console.error("❌ Erro ao carregar dados Plugfield:", err);
+  }
+}
+
+loadPlugfieldData();
+</script>
+
+</body>
+</html>

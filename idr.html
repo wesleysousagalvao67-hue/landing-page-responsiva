@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Identificação Res. (Sub tipo)</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <style>
+    main {
+      padding: 100px 20px;
+      background-color: #f3f4f6;
+      min-height: 100vh;
+    }
+    .page-title {
+      font-size: 1.25rem;
+      font-weight: bold;
+      color: #1f2937;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .action-buttons {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    button {
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease-in-out;
+      font-size: 0.95rem;
+    }
+    .btn-novo { background-color: #16a34a; color: white; }
+    .btn-recarregar { background-color: #e5e7eb; color: #374151; }
+    .btn-recarregar:hover { background-color: #d1d5db; }
+    .btn-excluir { background-color: #dc2626; color: white; }
+    .btn-excluir:hover { background-color: #b91c1c; }
+
+    .btn-excluir-mult {
+      background-color: #dc2626;
+      color: white;
+    }
+    .btn-excluir-mult:disabled {
+      background-color: #e5e7eb;
+      color: #9ca3af;
+      cursor: not-allowed;
+    }
+
+    .table-container {
+      background-color: white;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      overflow: hidden;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.95rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    th {
+      background-color: #f9fafb;
+      font-weight: 600;
+      color: #374151;
+    }
+    tr:hover td {
+      background-color: #f9f9f9;
+    }
+    input[type="text"], select {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid #d1d5db;
+      border-radius: 5px;
+      background-color: #f9fafb;
+      font-size: 0.9rem;
+    }
+    .form-container {
+      display: none;
+      background-color: white;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      padding: 20px;
+    }
+    .form-buttons {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .btn-salvar { background-color: #16a34a; color: white; }
+    .btn-salvar:hover { background-color: #15803d; }
+    .btn-cancelar { background-color: #d1d5db; }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px 25px;
+    }
+    label {
+      font-weight: 600;
+      color: #374151;
+      font-size: 0.9rem;
+      display: block;
+      margin-bottom: 5px;
+    }
+
+    /* ----------------------- TOAST ------------------------ */
+    #toast {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      padding: 14px 26px;
+      color: #fff;
+      border-radius: 8px;
+      opacity: 0;
+      transition: opacity 0.25s ease-in-out;
+      font-size: 1.1rem;
+      font-weight: 500;
+      z-index: 99999;
+    }
+
+    .toast-success { background:#16a34a !important; }
+    .toast-error { background:#dc2626 !important; }
+
+    .show { opacity: 1 !important; }
+
+    /* ----------------------- MODAL ------------------------ */
+    .modal-bg {
+      display:none;
+      position:fixed;
+      inset:0;
+      background:rgba(0,0,0,.45);
+      align-items:center;
+      justify-content:center;
+      z-index:11000;
+    }
+    .modal-card {
+      background:#fff;
+      padding:22px;
+      border-radius:10px;
+      width:360px;
+      max-width:calc(100% - 32px);
+      box-shadow:0 8px 28px rgba(0,0,0,.18);
+      text-align:center;
+    }
+    .modal-card h3 {
+      margin:0 0 12px 0;
+      font-size:1.05rem;
+      color:#111827;
+      font-weight:700;
+    }
+    .modal-card p {
+      margin:0 0 18px 0;
+      color:#374151;
+    }
+    .modal-actions {
+      display:flex;
+      justify-content:center;
+      gap:12px;
+    }
+    .modal-actions button {
+      padding:8px 16px;
+      border-radius:8px;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="header"></div>
+
+  <main>
+    <div class="page-title"><i class="fas fa-arrows-up-down"></i> Identificação Res. (Sub tipo)</div>
+
+    <div class="action-buttons" id="tabelaButtons">
+      <button class="btn-novo" id="btnNovo"><i class="fas fa-plus"></i> Novo</button>
+      <button class="btn-recarregar" onclick="window.location.reload()"><i class="fas fa-rotate-right"></i> Recarregar</button>
+
+      <button class="btn-excluir-mult" id="btnExcluirSelecionados" disabled>
+        <i class="fas fa-trash"></i> Excluir Selecionados
+      </button>
+    </div>
+
+    <div class="table-container" id="resTabela">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:40px;">
+              <input type="checkbox" id="checkAll">
+            </th>
+
+            <th>Código<br><input type="text" class="filter-input" data-col="0" placeholder="Filtrar..."></th>
+            <th>Descrição<br><input type="text" class="filter-input" data-col="1" placeholder="Filtrar..."></th>
+            <th>Ativo<br><input type="text" class="filter-input" data-col="2" placeholder="Filtrar..."></th>
+            <th>Exibir na dashboard<br><input type="text" class="filter-input" data-col="3" placeholder="Filtrar..."></th>
+            <th>Programação<br><input type="text" class="filter-input" data-col="4" placeholder="Filtrar..."></th>
+            <th>Ordem<br><input type="text" class="filter-input" data-col="5" placeholder="Filtrar..."></th>
+          </tr>
+        </thead>
+
+        <tbody id="resList"></tbody>
+      </table>
+    </div>
+
+    <div class="form-container" id="resForm">
+      <div class="form-buttons">
+        <button class="btn-salvar" id="btnSalvar"><i class="fas fa-check"></i> Salvar</button>
+        <button class="btn-excluir" id="btnExcluir"><i class="fas fa-trash"></i> Excluir</button>
+        <button class="btn-cancelar" id="btnCancelar"><i class="fas fa-rotate-left"></i> Cancelar / Ver lista</button>
+      </div>
+
+      <form id="formDados" class="form-grid">
+        <div><label>Código</label><input type="text" id="codigo" readonly></div>
+        <div><label>Descrição</label><input type="text" id="descricao"></div>
+        <div><label>Ativo</label><input type="text" id="ativo"></div>
+        <div><label>Exibir na dashboard</label><input type="text" id="dashboard"></div>
+        <div><label>Programação</label><input type="text" id="programacao"></div>
+        <div><label>Ordem</label><input type="text" id="ordem"></div>
+      </form>
+    </div>
+  </main>
+
+  <div id="toast" class=""></div>
+
+  <!-- -------------- MODAL REUTILIZÁVEL ------------------- -->
+  <div class="modal-bg" id="modalConfirm" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true">
+      <h3 id="modalTitle">Confirmar</h3>
+      <p id="modalMessage">Tem certeza?</p>
+      <div class="modal-actions">
+        <button class="btn-excluir" id="modalConfirmBtn">Excluir</button>
+        <button class="btn-cancelar" id="modalCancelBtn">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* ----------------------- CARREGAR HEADER ---------------------- */
+fetch("header.html").then(r => r.text()).then(data => {
+  document.getElementById("header").innerHTML = data;
+});
+
+/* ----------------------- ELEMENTOS ---------------------- */
+const tabela = document.getElementById("resTabela");
+const form = document.getElementById("resForm");
+const btnNovo = document.getElementById("btnNovo");
+const btnCancelar = document.getElementById("btnCancelar");
+const btnSalvar = document.getElementById("btnSalvar");
+const btnExcluir = document.getElementById("btnExcluir");
+const lista = document.getElementById("resList");
+
+const btnExcluirSelecionados = document.getElementById("btnExcluirSelecionados");
+const checkAll = document.getElementById("checkAll");
+
+/* ---------------- MODAL FUNÇÕES ---------------- */
+let callbackOnConfirm = null;
+
+function abrirModal({ title = "Confirmar", message = "Tem certeza?", onConfirm = null }) {
+  document.getElementById("modalTitle").textContent = title;
+  document.getElementById("modalMessage").textContent = message;
+  callbackOnConfirm = onConfirm;
+
+  const m = document.getElementById("modalConfirm");
+  m.style.display = "flex";
+  m.setAttribute("aria-hidden","false");
+}
+
+function fecharModal() {
+  callbackOnConfirm = null;
+  const m = document.getElementById("modalConfirm");
+  m.style.display = "none";
+  m.setAttribute("aria-hidden","true");
+}
+
+document.getElementById("modalConfirmBtn").addEventListener("click", () => {
+  if (typeof callbackOnConfirm === "function") callbackOnConfirm();
+  fecharModal();
+});
+document.getElementById("modalCancelBtn").addEventListener("click", fecharModal);
+
+document.addEventListener("keydown", e => { if (e.key === "Escape") fecharModal(); });
+document.getElementById("modalConfirm").addEventListener("click", e => {
+  if (e.target === document.getElementById("modalConfirm")) fecharModal();
+});
+
+/* ----------------------- LOCAL STORAGE ----------------------- */
+function carregarLocalStorage() {
+  const dados = JSON.parse(localStorage.getItem("res_sub_tipo") || "[]");
+  lista.innerHTML = "";
+  dados.forEach(item => adicionarLinhaTabela(item));
+}
+
+function salvarLocalStorage() {
+  const dados = [];
+  lista.querySelectorAll("tr").forEach(row => {
+    dados.push({
+      codigo: row.cells[1].textContent,
+      descricao: row.cells[2].textContent,
+      ativo: row.cells[3].textContent,
+      dashboard: row.cells[4].textContent,
+      programacao: row.cells[5].textContent,
+      ordem: row.cells[6].textContent
+    });
+  });
+
+  localStorage.setItem("res_sub_tipo", JSON.stringify(dados));
+}
+
+/* ------------------------ FUNÇÕES ---------------------------- */
+function adicionarLinhaTabela(item) {
+  const row = lista.insertRow();
+
+  const tdCheck = row.insertCell(0);
+  tdCheck.innerHTML = `<input type="checkbox" class="row-check">`;
+
+  row.insertCell(1).textContent = item.codigo;
+  row.insertCell(2).textContent = item.descricao;
+  row.insertCell(3).textContent = item.ativo;
+  row.insertCell(4).textContent = item.dashboard;
+  row.insertCell(5).textContent = item.programacao;
+  row.insertCell(6).textContent = item.ordem;
+
+  row.addEventListener("click", (e) => {
+  // se clicou na coluna da checkbox, não editar
+  if (e.target.closest("td").cellIndex === 0) return;
+
+  editarRes(row);
+});
+
+  tdCheck.querySelector(".row-check").addEventListener("change", updateExcluirSelecionadosEstado);
+}
+
+function updateExcluirSelecionadosEstado() {
+  const marcados = document.querySelectorAll(".row-check:checked").length;
+  btnExcluirSelecionados.disabled = marcados === 0;
+
+  const total = document.querySelectorAll(".row-check").length;
+  checkAll.checked = marcados === total && total > 0;
+}
+
+checkAll.addEventListener("change", () => {
+  const status = checkAll.checked;
+  document.querySelectorAll(".row-check").forEach(cb => cb.checked = status);
+  updateExcluirSelecionadosEstado();
+});
+
+/* ------------ EXCLUSÃO MÚLTIPLA COM MODAL ------------ */
+btnExcluirSelecionados.addEventListener("click", () => {
+  const selecionados = [...document.querySelectorAll(".row-check:checked")];
+  if (selecionados.length === 0) return;
+
+  abrirModal({
+    title: "Excluir registros",
+    message: `Deseja excluir ${selecionados.length} registro(s)?`,
+    onConfirm: () => {
+      selecionados.forEach(cb => cb.closest("tr").remove());
+      salvarLocalStorage();
+      updateExcluirSelecionadosEstado();
+      mostrarToast("Registros excluídos", "error");
+    }
+  });
+});
+
+/* ------------ BOTÃO NOVO ------------ */
+btnNovo.onclick = () => {
+  tabela.style.display = "none";
+  document.getElementById("tabelaButtons").style.display = "none";
+  form.style.display = "block";
+  limparFormulario();
+  gerarCodigo();
+};
+
+btnCancelar.onclick = () => {
+  form.style.display = "none";
+  tabela.style.display = "block";
+  document.getElementById("tabelaButtons").style.display = "flex";
+};
+
+/* ----------- EXCLUSÃO INDIVIDUAL COM MODAL ----------- */
+let linhaEditando = null;
+
+btnExcluir.onclick = () => {
+  if (!linhaEditando) return;
+
+  abrirModal({
+    title: "Excluir Registro",
+    message: "Deseja realmente excluir este registro?",
+    onConfirm: () => {
+      linhaEditando.remove();
+      salvarLocalStorage();
+      mostrarToast("Registro excluído", "error");
+      btnCancelar.click();
+    }
+  });
+};
+
+/* --------------------- SALVAR ---------------------- */
+btnSalvar.onclick = () => {
+  const item = {
+    codigo: document.getElementById("codigo").value,
+    descricao: document.getElementById("descricao").value,
+    ativo: document.getElementById("ativo").value,
+    dashboard: document.getElementById("dashboard").value,
+    programacao: document.getElementById("programacao").value,
+    ordem: document.getElementById("ordem").value
+  };
+
+  if (!item.descricao) {
+    mostrarToast("Preencha a descrição!", "error");
+    return;
+  }
+
+  if (linhaEditando) {
+    linhaEditando.cells[1].textContent = item.codigo;
+    linhaEditando.cells[2].textContent = item.descricao;
+    linhaEditando.cells[3].textContent = item.ativo;
+    linhaEditando.cells[4].textContent = item.dashboard;
+    linhaEditando.cells[5].textContent = item.programacao;
+    linhaEditando.cells[6].textContent = item.ordem;
+
+    mostrarToast("Registro atualizado!", "success");
+  } else {
+    adicionarLinhaTabela(item);
+    mostrarToast("Registro adicionado!", "success");
+  }
+
+  salvarLocalStorage();
+  btnCancelar.click();
+};
+
+/* --------------------- EDITAR ---------------------- */
+function editarRes(row) {
+  linhaEditando = row;
+
+  tabela.style.display = "none";
+  document.getElementById("tabelaButtons").style.display = "none";
+  form.style.display = "block";
+
+  document.getElementById("codigo").value = row.cells[1].textContent;
+  document.getElementById("descricao").value = row.cells[2].textContent;
+  document.getElementById("ativo").value = row.cells[3].textContent;
+  document.getElementById("dashboard").value = row.cells[4].textContent;
+  document.getElementById("programacao").value = row.cells[5].textContent;
+  document.getElementById("ordem").value = row.cells[6].textContent;
+}
+
+/* --------------------- FORM ---------------------- */
+function limparFormulario() {
+  document.getElementById("formDados").reset();
+  linhaEditando = null;
+}
+
+function gerarCodigo() {
+  const linhas = lista.querySelectorAll("tr");
+  let maior = 0;
+
+  linhas.forEach(l => {
+    const val = parseInt(l.cells[1].textContent);
+    if (!isNaN(val) && val > maior) maior = val;
+  });
+
+  document.getElementById("codigo").value = String(maior + 1).padStart(4, "0");
+}
+
+/* --------------------- TOAST ---------------------- */
+function mostrarToast(msg, tipo = "success") {
+  const toast = document.getElementById("toast");
+
+  toast.className = ""; // limpa classes
+  toast.textContent = msg;
+
+  if (tipo === "error") {
+    toast.classList.add("toast-error");
+  } else {
+    toast.classList.add("toast-success");
+  }
+
+  toast.classList.add("show");
+
+  setTimeout(() => {
+    toast.classList.remove("show");
+  }, 2500);
+}
+
+/* --------------------- INICIAR ---------------------- */
+carregarLocalStorage();
+updateExcluirSelecionadosEstado();
+</script>
+</body>
+</html>

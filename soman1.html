@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Solicitação de Manutenção</title>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+
+<style>
+:root{
+  --green:#198754;
+  --border:#e9ecef;
+   margin:70px auto;
+}
+
+body{
+  font-family:"Segoe UI",Arial,sans-serif;
+  background:#f5f5f5;
+}
+
+.container-main{
+  max-width:1200px;
+  margin:20px auto;
+  padding-bottom:60px;
+}
+
+.page-title{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  font-weight:700;
+  color:#0f5132;
+  margin-bottom:15px;
+}
+
+.btn-novo{background:var(--green);color:#fff;font-weight:700;border-radius:8px}
+.btn-reload{background:#e9ecef;font-weight:700;border-radius:8px}
+.btn-excluir{background:#dc3545;color:#fff;font-weight:700;border-radius:8px}
+
+.table-container{
+  background:#fff;
+  padding:18px;
+  border-radius:10px;
+  border:1px solid var(--border);
+}
+
+.linha-click{cursor:pointer}
+
+.msg-box{
+  position:fixed;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  padding:14px 22px;
+  color:#fff;
+  border-radius:10px;
+  font-weight:700;
+  display:none;
+  z-index:9999;
+}
+
+.msg-sucesso{background:#16a34a}
+.msg-editar{background:#2563eb}
+.msg-excluir{background:#dc2626}
+</style>
+</head>
+
+<body>
+
+<!-- ✅ HEADER -->
+<div id="header-container"></div>
+
+<div id="mensagem" class="msg-box"></div>
+
+<div class="container-main">
+
+<div class="page-title">
+  <i class="fas fa-tools"></i> Solicitações de Manutenção
+</div>
+
+<div class="mb-3 d-flex gap-2">
+  <button id="btnNew" class="btn btn-novo">Novo</button>
+  <button id="btnReload" class="btn btn-reload">Recarregar</button>
+  <button id="btnDeleteSelected" class="btn btn-excluir" disabled>
+    Excluir Selecionados
+  </button>
+</div>
+
+<div class="table-container">
+<input id="searchGlobal" class="form-control mb-2" placeholder="Pesquisar...">
+
+<table class="table table-striped">
+<thead>
+<tr>
+<th><input type="checkbox" id="checkAll"></th>
+<th>Código</th>
+<th>Solicitante</th>
+<th>Equipamento</th>
+<th>Tipo</th>
+<th>Prioridade</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody id="tbodyLista"></tbody>
+</table>
+
+<div class="fw-bold">Total: <span id="totalCount">0</span></div>
+</div>
+</div>
+
+<!-- MODAL -->
+<div class="modal fade" id="manutencaoModal">
+<div class="modal-dialog modal-lg">
+<div class="modal-content">
+
+<div class="modal-header">
+<h5 id="modalTitle">Nova Solicitação</h5>
+<button class="btn-close" data-bs-dismiss="modal"></button>
+</div>
+
+<div class="modal-body">
+<input id="m_solic" class="form-control mb-2" placeholder="Solicitante">
+<input id="m_equip" class="form-control mb-2" placeholder="Equipamento">
+
+<select id="m_tipo" class="form-select mb-2">
+<option>Manutenção corretiva</option>
+<option>Manutenção preventiva</option>
+</select>
+
+<select id="m_prior" class="form-select mb-2">
+<option>Alta</option><option>Média</option><option>Baixa</option>
+</select>
+
+<select id="m_status" class="form-select mb-2">
+<option>Aberto</option>
+<option>Em andamento</option>
+<option>Concluído</option>
+</select>
+
+<textarea id="m_desc" class="form-control" placeholder="Descrição"></textarea>
+</div>
+
+<div class="modal-footer">
+<button id="btnDelete" class="btn btn-excluir" style="display:none">Excluir</button>
+<button id="btnSave" class="btn btn-success">Salvar</button>
+</div>
+
+</div>
+</div>
+</div>
+
+<!-- MODAL CONFIRMAR EXCLUSÃO -->
+<div class="modal fade" id="modalConfirmarExclusao" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+
+      <div class="modal-header bg-danger text-white">
+        <h5 class="modal-title">
+          <i class="fa-solid fa-triangle-exclamation"></i> Confirmar Exclusão
+        </h5>
+        <button class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body">
+        Tem certeza que deseja excluir o(s) registro(s) selecionado(s)?<br>
+        <b>Esta ação não pode ser desfeita.</b>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button class="btn btn-danger" id="btnConfirmarExcluir">Excluir</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+/* HEADER */
+fetch("header.html")
+.then(r=>r.text())
+.then(h=>document.getElementById("header-container").innerHTML=h);
+
+const checkAll = document.getElementById("checkAll");
+const btnDeleteSelected = document.getElementById("btnDeleteSelected");
+
+const STORAGE_KEY = "manutencao_data";
+let data = [];
+let editingId = null;
+
+let tipoExclusao = null; // "individual" | "selecionados"
+let idExclusaoIndividual = null;
+
+const tbody = document.getElementById("tbodyLista");
+const modal = new bootstrap.Modal(document.getElementById("manutencaoModal"));
+const modalConfirmar = new bootstrap.Modal(
+  document.getElementById("modalConfirmarExclusao")
+);
+
+/* LOAD / SAVE */
+function load() {
+  data = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+}
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+/* RENDER */
+function render(lista = data) {
+  tbody.innerHTML = "";
+
+  lista.forEach(item => {
+    const tr = document.createElement("tr");
+    tr.classList.add("linha-click");
+
+    tr.innerHTML = `
+      <td><input type="checkbox" class="row-check" data-id="${item.id}"></td>
+      <td>${item.id}</td>
+      <td>${item.solicitante}</td>
+      <td>${item.equipamento}</td>
+      <td>${item.tipo}</td>
+      <td>${item.prioridade}</td>
+      <td>${item.status}</td>
+    `;
+
+    // Clique na linha
+    tr.addEventListener("click", () => abrirEdicao(item.id));
+
+    // Impede o checkbox de disparar edição
+    tr.querySelector(".row-check").addEventListener("click", e => {
+      e.stopPropagation();
+    });
+
+    tbody.appendChild(tr);
+  });
+
+  totalCount.textContent = lista.length;
+
+  btnDeleteSelected.disabled = true;
+  checkAll.checked = false;
+
+
+}
+
+/* EDITAR */
+function abrirEdicao(id) {
+  const item = data.find(d => d.id === id);
+  if (!item) return;
+
+  editingId = id;
+
+  m_solic.value = item.solicitante;
+  m_equip.value = item.equipamento;
+  m_tipo.value = item.tipo;
+  m_prior.value = item.prioridade;
+  m_status.value = item.status;
+  m_desc.value = item.descricao;
+
+  btnDelete.style.display = "inline-block";
+  modal.show();
+}
+
+/* NOVO */
+btnNew.onclick = () => {
+  editingId = null;
+  btnDelete.style.display = "none";
+
+  m_solic.value = "";
+  m_equip.value = "";
+  m_tipo.selectedIndex = 0;
+  m_prior.selectedIndex = 0;
+  m_status.selectedIndex = 0;
+  m_desc.value = "";
+
+  modal.show();
+};
+
+function msg(texto, classe) {
+  mensagem.className = "msg-box " + classe;
+  mensagem.textContent = texto;
+  mensagem.style.display = "block";
+
+  setTimeout(() => {
+    mensagem.style.display = "none";
+  }, 2000);
+}
+
+
+
+
+/* SALVAR */
+btnSave.onclick = () => {
+  const payload = {
+    id: editingId || crypto.randomUUID().slice(0, 6),
+    solicitante: m_solic.value,
+    equipamento: m_equip.value,
+    tipo: m_tipo.value,
+    prioridade: m_prior.value,
+    status: m_status.value,
+    descricao: m_desc.value
+  };
+
+  if (editingId) {
+    const idx = data.findIndex(d => d.id === editingId);
+    if (idx !== -1) {
+      data[idx] = payload;
+      msg("Registro atualizado", "msg-editar");
+    }
+  } else {
+    data.unshift(payload);
+    msg("Registro criado", "msg-sucesso");
+  }
+
+  save();
+  modal.hide();
+  editingId = null;
+  btnDelete.style.display = "none";
+  render();
+};
+
+
+/* EXCLUIR INDIVIDUAL */
+btnDelete.onclick = () => {
+  tipoExclusao = "individual";
+  idExclusaoIndividual = editingId;
+  modal.hide();
+  modalConfirmar.show();
+};
+
+/* EXCLUIR SELECIONADOS */
+btnDeleteSelected.onclick = () => {
+  tipoExclusao = "selecionados";
+  modalConfirmar.show();
+};
+
+/* CONFIRMAR EXCLUSÃO */
+btnConfirmarExcluir.onclick = () => {
+
+  if (tipoExclusao === "selecionados") {
+    const ids = [...document.querySelectorAll(".row-check:checked")]
+      .map(c => c.dataset.id);
+
+    data = data.filter(d => !ids.includes(d.id));
+    msg("Registros excluídos", "msg-excluir");
+  }
+
+  if (tipoExclusao === "individual") {
+    data = data.filter(d => d.id !== idExclusaoIndividual);
+    msg("Registro excluído", "msg-excluir");
+  }
+
+  save();
+  render();
+
+  checkAll.checked = false;
+  btnDeleteSelected.disabled = true;
+
+  tipoExclusao = null;
+  idExclusaoIndividual = null;
+  editingId = null;
+  btnDelete.style.display = "none";
+
+  modalConfirmar.hide();
+};
+
+
+/* INIT */
+btnReload.onclick = () => { load(); render(); };
+
+load();
+render();
+
+
+
+
+checkAll.onchange = () => {
+  document.querySelectorAll(".row-check").forEach(c => {
+    c.checked = checkAll.checked;
+  });
+  atualizarBotaoExcluir();
+};
+
+document.addEventListener("change", e => {
+  if (e.target.classList.contains("row-check")) {
+    atualizarBotaoExcluir();
+  }
+});
+
+function atualizarBotaoExcluir() {
+  btnDeleteSelected.disabled =
+    document.querySelectorAll(".row-check:checked").length === 0;
+}
+
+
+</script>
+</body>
+</html>

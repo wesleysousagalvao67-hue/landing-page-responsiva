@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Ordem de Serviço - Cabeçalho</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+<style>
+body{background:#f2f4f6;font-family:Segoe UI,Arial,sans-serif}
+.top-bar{background:#fff;padding:10px;border-bottom:1px solid #dcdcdc;display:flex;gap:6px;align-items:center}
+.btn-sistema{border-radius:4px;font-size:14px;padding:6px 14px;display:flex;align-items:center;gap:6px;font-weight:600;border:none;cursor:pointer}
+.btn-green{background:#2d8a44;color:#fff}
+.btn-red{background:#b33a3a;color:#fff}
+.btn-gray{background:#e8e8e8}
+.btn-warning{background:#f0ad4e;color:#111}
+.aba-header{background:#fff;border-bottom:1px solid #ccc;padding:15px;display:flex;gap:40px}
+.aba-item{font-weight:600;font-size:15px;cursor:pointer;color:#4a4a4a;position:relative;padding-bottom:4px}
+.aba-item.active{color:#0f7b5f}
+.aba-item.active::after{content:"";position:absolute;height:3px;background:#0f7b5f;left:0;right:0;bottom:-6px;border-radius:4px}
+.form-area{padding:25px;background:#ffffffaa;border-radius:8px}
+.input-title{font-size:13px;font-weight:600;color:#333}
+.form-control,select{background:#f1f3f5!important;border:1px solid #d6d6d6!important;font-size:14px!important}
+</style>
+</head>
+<body class="container-fluid p-3">
+
+<!-- Top bar -->
+<div class="top-bar">
+  <button class="btn-sistema btn-green" id="btnSave">✔ Incluir / Salvar Cabeçalho</button>
+  <button class="btn-sistema btn-gray" id="btnVoltar">← Voltar</button>
+  <button class="btn-sistema btn-green" id="btnFinalizar">⚡ Finalizar</button>
+
+  <button id="btnAprov" class="btn-sistema btn-green">✔ Enviar para Aprov.</button>
+
+  <button class="btn-sistema btn-red" id="btnExcluir">✖ Excluir</button>
+  <button class="btn-sistema btn-gray" id="btnClonar">🖨 Clonar</button>
+  <button class="btn-sistema btn-gray" id="btnGuia">Gerar Guia ▾</button>
+</div>
+
+<!-- Tabs -->
+<div class="aba-header">
+  <div class="aba-item active">0 - Cabeçalho</div>
+  <div class="aba-item">Inf. Climática</div>
+  <div class="aba-item">Usuários</div>
+  <div class="aba-item">Checklists</div>
+  <div class="aba-item">Inf. Interna</div>
+</div>
+
+<!-- Form -->
+<div class="form-area">
+  <div class="row mb-3">
+    <div class="col-md-2">
+      <label class="input-title">Código •</label>
+      <input id="campo_codigo" type="text" class="form-control" readonly />
+    </div>
+
+    <div class="col-md-3">
+      <label class="input-title">Data Prevista •</label>
+      <input id="campo_data" type="date" class="form-control" />
+    </div>
+
+    <div class="col-md-1">
+      <label class="input-title">Hora</label>
+      <input id="campo_hora" type="text" class="form-control" />
+    </div>
+
+    <div class="col-md-1">
+      <label class="input-title">Minuto</label>
+      <input id="campo_minuto" type="text" class="form-control" />
+    </div>
+    <div class="col-md-3">
+      <label class="input-title">Notificação</label>
+      <select id="campo_notif" class="form-control">
+        <option value="0">Não enviado</option>
+        <option value="1">Enviado</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="row mb-3">
+    <div class="col-md-3">
+      <label class="input-title">Aprovação</label>
+      <select id="campo_aprov" class="form-control" disabled>
+        <!-- Será preenchido dinamicamente com: Pendente / Aguardando Aprovação / Aprovado -->
+      </select>
+    </div>
+
+<div class="col-md-9">
+  <label class="input-title">Tipo atividade •</label>
+  <select id="campo_tipo" class="form-control">
+    <option value="">Selecione...</option>
+  </select>
+</div>
+
+  </div>
+
+  <div class="row mb-3">
+    <div class="col-md-4">
+      <label class="input-title">Identificação Resumida (Subtipo)</label>
+      <input id="campo_subtipo" type="text" class="form-control" />
+    </div>
+
+    <div class="col-md-4">
+      <label class="input-title">Equipe Responsável Técnico</label>
+      <input id="campo_equipe" type="text" class="form-control" />
+    </div>
+
+    <div class="col-md-4">
+      <label class="input-title">Produto</label>
+      <input id="campo_produto" type="text" class="form-control" />
+    </div>
+  </div>
+
+  <div class="row mb-3">
+    <div class="col-md-2">
+      <label class="input-title">Área Total (ha)</label>
+      <input id="campo_area" class="form-control" />
+    </div>
+
+    <div class="col-md-2">
+      <label class="input-title">Área executada (ha)</label>
+      <input id="campo_exec" class="form-control" />
+    </div>
+  </div>
+
+  <div class="row mb-3">
+    <div class="col-md-12">
+      <label class="input-title">Observação</label>
+      <textarea id="campo_obs" class="form-control" rows="3"></textarea>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de confirmação (Enviar para Aprovação) -->
+<div class="modal fade" id="modalAprov" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="border-radius:12px;overflow:hidden;">
+      <div class="modal-header" style="background:#0f7b5f;color:#fff">
+        <h5 class="modal-title">Confirmar Envio</h5>
+        <button class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" style="padding:20px;">
+        <p style="margin:0 0 8px">Tem certeza de que deseja <strong>enviar esta Ordem de Serviço para aprovação</strong>?</p>
+        <p class="text-muted mb-0">Após isso ela ficará com status <strong>AGR</strong>.</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button id="confirmAprov" class="btn btn-success">Sim, enviar</button>
+      </div>
+    </div>
+  </div>
+</div>
+</head>
+<nav class="nav nav-tabs bg-white px-3 pt-3">
+<a class="nav-link active" aria-current="page">📍 1 - Talhão</a>
+<a class="nav-link">🧾 2 - Produto & Serviço</a>
+<a class="nav-link">🚜 3 - Frota & Funcionário</a>
+<a class="nav-link">⚡ 4 - Execução</a>
+</nav>
+
+
+<div class="container py-4">
+<div class="row g-3">
+<div class="col-md-6">
+<label class="form-label">Setor</label>
+<select class="form-select">
+<option>Selecione</option>
+</select>
+</div>
+<div class="col-md-6">
+<label class="form-label">Talhão</label>
+<select class="form-select">
+<option>Selecione</option>
+</select>
+</div>
+<div class="col-md-6">
+<label class="form-label">Área</label>
+<input type="text" class="form-control" />
+</div>
+<div class="col-md-6">
+<label class="form-label">Variedade/Cultivar</label>
+<input type="text" class="form-control" />
+</div>
+<div class="col-md-6">
+<label class="form-label">Milímetros</label>
+<input type="text" class="form-control" />
+</div>
+</div>
+
+
+<div class="d-flex gap-2 mt-4 flex-wrap">
+<button class="btn btn-success">✔ 1.a - Incluir / Salvar Talhão</button>
+<button class="btn btn-secondary">↩ Cancelar</button>
+<button class="btn btn-danger">❌ Excluir</button>
+<button class="btn btn-primary">🏷 Ver Custos</button>
+<button class="btn btn-danger">✖ Excluir Todos</button>
+<button class="btn btn-warning">⚡ 1.b Importar Vários</button>
+<button class="btn btn-info text-white">⚡ 1.c Importar outra Ordem</button>
+</div>
+
+
+<div class="table-responsive mt-4">
+<table class="table table-striped table-bordered align-middle">
+<thead class="table-light">
+<tr>
+<th>Talhão</th>
+<th>Setor</th>
+<th>Cultura</th>
+<th>Variedade/Cultivar</th>
+<th>Área</th>
+<th>Área Executada</th>
+<th>Safra</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td colspan="7" class="text-center text-muted py-4">Nenhum registro encontrado</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+/* ---------- Helpers ---------- */
+function safeGetLocalList(){
+  try { return JSON.parse(localStorage.getItem('lista_os')) || []; } 
+  catch(e){ console.error('localStorage read err',e); return []; }
+}
+function safeSetLocalList(list){ localStorage.setItem('lista_os', JSON.stringify(list)); }
+
+/* ---------- Código / Data/Hora ---------- */
+function carregarCodigo(){
+  // prioriza ?codigo=... quando presente (editar)
+  const params = new URLSearchParams(location.search);
+  const codigoQuery = params.get('codigo');
+  if (codigoQuery) {
+    document.getElementById('campo_codigo').value = String(codigoQuery).padStart(6,'0');
+    return;
+  }
+
+  // se não veio código na query, usa contador local
+  let ultimo = localStorage.getItem('ultimo_codigo_os');
+  if (!ultimo){
+    // inicia com 000001 se não existir
+    ultimo = '000001';
+    localStorage.setItem('ultimo_codigo_os', '000001');
+  }
+  document.getElementById('campo_codigo').value = String(ultimo).padStart(6,'0');
+}
+
+function incrementarProximoCodigo(current){
+  try {
+    const proximo = String(Number(current) + 1).padStart(6,'0');
+    localStorage.setItem('ultimo_codigo_os', proximo);
+  } catch(e){}
+}
+
+function preencherDataHora(){
+  const hoje = new Date();
+  document.getElementById('campo_data').value = hoje.toISOString().split('T')[0];
+  document.getElementById('campo_hora').value = String(hoje.getHours()).padStart(2,'0');
+  document.getElementById('campo_minuto').value = String(hoje.getMinutes()).padStart(2,'0');
+}
+
+/* ---------- Atualizar UI Aprovação (select + botão) ---------- */
+function atualizarAprovUI(ordem){
+  const campoAprov = document.getElementById('campo_aprov');
+  const btn = document.getElementById('btnAprov');
+
+  const status = (ordem && ordem.aprovacao) ? ordem.aprovacao : 'PEN';
+
+  // atualiza select (texto legível)
+  if (status === 'AGR') {
+    campoAprov.innerHTML = '<option value=\"AGR\">Aguardando Aprovação</option>';
+  } else if (status === 'APR') {
+    campoAprov.innerHTML = '<option value=\"APR\">Aprovado</option>';
+  } else {
+    campoAprov.innerHTML = '<option value=\"PEN\">Pendente</option>';
+  }
+
+  // ajusta botão visual
+  if (status === 'AGR') {
+    btn.innerText = '✔ Aprovar';
+    btn.classList.remove('btn-green');
+    btn.classList.add('btn-warning');
+  } else if (status === 'APR') {
+    btn.innerText = '✔ Aprovado';
+    btn.classList.remove('btn-warning');
+    btn.classList.add('btn-green');
+  } else {
+    btn.innerText = '✔ Enviar para Aprov.';
+    btn.classList.remove('btn-warning');
+    btn.classList.add('btn-green');
+  }
+}
+
+/* ---------- Salvar (incluir / atualizar) ---------- */
+function salvarOrdem(){
+  const codigo = document.getElementById('campo_codigo').value;
+  if (!codigo) return alert('Código inválido');
+
+  const ordem = {
+    codigo: String(codigo).padStart(6,'0'),
+    data: document.getElementById('campo_data').value || '',
+    hora: document.getElementById('campo_hora').value || '',
+    minuto: document.getElementById('campo_minuto').value || '',
+    tipo: document.getElementById('campo_tipo').value || '',
+    subtipo: document.getElementById('campo_subtipo').value || '',
+    equipe: document.getElementById('campo_equipe').value || '',
+    produto: document.getElementById('campo_produto').value || '',
+    area_total: document.getElementById('campo_area').value || '',
+    area_exec: document.getElementById('campo_exec').value || '',
+    observacao: document.getElementById('campo_obs').value || '',
+    aprovacao: (document.getElementById('campo_aprov').value) ? document.getElementById('campo_aprov').value : 'PEN',
+    notificacao: document.getElementById('campo_notif') ? (document.getElementById('campo_notif').value === '1') : false
+  };
+
+  let lista = safeGetLocalList();
+  const idx = lista.findIndex(o => String(o.codigo) === String(ordem.codigo));
+
+  if (idx >= 0) {
+    // atualiza
+    lista[idx] = Object.assign({}, lista[idx], ordem);
+  } else {
+    // insere
+    lista.push(ordem);
+    incrementarProximoCodigo(ordem.codigo);
+  }
+
+  safeSetLocalList(lista);
+  alert('Ordem salva com sucesso.');
+
+  // volta para lista (comportamento original)
+  try {
+    if (window.top && window.top !== window) window.top.location.href = 'os.html';
+    else window.location.href = 'os.html';
+  } catch(e){
+    window.location.href = 'os.html';
+  }
+}
+
+/* ---------- Modal / Aprovação ---------- */
+function abrirModalAprov(){
+  const modal = new bootstrap.Modal(document.getElementById('modalAprov'));
+  modal.show();
+}
+
+function confirmarAprovHandler(){
+  const codigo = document.getElementById('campo_codigo').value;
+  if (!codigo) { alert('Código inválido'); return; }
+
+  let lista = safeGetLocalList();
+  let ordem = lista.find(o => String(o.codigo) === String(codigo));
+
+  if (!ordem){
+    // se ainda não existe, cria com status AGR
+    ordem = {
+      codigo: String(codigo).padStart(6,'0'),
+      data: document.getElementById('campo_data').value || '',
+      hora: document.getElementById('campo_hora').value || '',
+      minuto: document.getElementById('campo_minuto').value || '',
+      tipo: document.getElementById('campo_tipo').value || '',
+      subtipo: document.getElementById('campo_subtipo').value || '',
+      equipe: document.getElementById('campo_equipe').value || '',
+      produto: document.getElementById('campo_produto').value || '',
+      area_total: document.getElementById('campo_area').value || '',
+      area_exec: document.getElementById('campo_exec').value || '',
+      observacao: document.getElementById('campo_obs').value || '',
+      aprovacao: 'AGR'
+    };
+    lista.push(ordem);
+  } else {
+    ordem.aprovacao = 'AGR';
+  }
+
+  safeSetLocalList(lista);
+  atualizarAprovUI(ordem);
+
+  // fecha modal
+  const modalEl = document.getElementById('modalAprov');
+  const inst = bootstrap.Modal.getInstance(modalEl);
+  if (inst) inst.hide();
+
+  // redireciona pra lista
+  try {
+    if (window.top && window.top !== window) window.top.location.href = 'os.html';
+    else window.location.href = 'os.html';
+  } catch(e){
+    window.location.href = 'os.html';
+  }
+}
+
+function aprovarDefinitivo(){
+  const codigo = document.getElementById('campo_codigo').value;
+  if (!codigo) return;
+
+  const lista = safeGetLocalList();
+  const ordem = lista.find(o => String(o.codigo) === String(codigo));
+  if (!ordem) return;
+
+  ordem.aprovacao = 'APR';
+  safeSetLocalList(lista);
+  atualizarAprovUI(ordem);
+
+  try {
+    if (window.top && window.top !== window) window.top.location.href = 'os.html';
+    else window.location.href = 'os.html';
+  } catch(e){
+    window.location.href = 'os.html';
+  }
+}
+
+/* ---------- Excluir / Clonar / Notificar (básico) ---------- */
+function excluirOrdemAtual(){
+  const codigo = document.getElementById('campo_codigo').value;
+  if (!codigo) return alert('Código inválido');
+  if (!confirm('Deseja realmente excluir esta ordem?')) return;
+
+  let lista = safeGetLocalList();
+  lista = lista.filter(o => String(o.codigo) !== String(codigo));
+  safeSetLocalList(lista);
+
+  try {
+    if (window.top && window.top !== window) window.top.location.href = 'os.html';
+    else window.location.href = 'os.html';
+  } catch(e){
+    window.location.href = 'os.html';
+  }
+}
+
+function clonarOrdemAtual(){
+  const codigo = document.getElementById('campo_codigo').value;
+  if (!codigo) return alert('Código inválido');
+
+  let lista = safeGetLocalList();
+  const ordem = lista.find(o => String(o.codigo) === String(codigo));
+  if (!ordem) return alert('Ordem não encontrada para clonar');
+
+  // gera novo código (usa ultimo_codigo_os)
+  let ultimo = localStorage.getItem('ultimo_codigo_os') || '000001';
+  const novo = String(ultimo).padStart(6,'0');
+
+  const copia = Object.assign({}, ordem, { codigo: novo, aprovacao: 'PEN' });
+
+  lista.push(copia);
+  safeSetLocalList(lista);
+
+  // atualiza ultimo_codigo_os
+  try {
+    const proximo = String(Number(novo) + 1).padStart(6,'0');
+    localStorage.setItem('ultimo_codigo_os', proximo);
+  } catch(e){}
+
+  try {
+    if (window.top && window.top !== window) window.top.location.href = 'os.html';
+    else window.location.href = 'os.html';
+  } catch(e){
+    window.location.href = 'os.html';
+  }
+}
+
+function enviarNotificacao(){
+  const codigo = document.getElementById('campo_codigo').value;
+  if (!codigo) return alert('Código inválido');
+
+  let lista = safeGetLocalList();
+  const ordem = lista.find(o => String(o.codigo) === String(codigo));
+  if (!ordem) return alert('Ordem não encontrada');
+
+  ordem.notificacao = true;
+  safeSetLocalList(lista);
+  alert('Notificação marcada como enviada (simulada).');
+}
+
+/* ---------- Voltar sem bug (iframe/modal seguro) ---------- */
+function voltarOS(){
+  try {
+    if (window.top && window.top !== window) {
+      const topDoc = window.top.document;
+      const iframe = topDoc.getElementById('iframeEdicao');
+      const modalEl = topDoc.getElementById('modalEdicao');
+
+      if (iframe) iframe.src = "about:blank";
+
+      if (modalEl) {
+        const modal = window.top.bootstrap && window.top.bootstrap.Modal ? window.top.bootstrap.Modal.getInstance(modalEl) : null;
+        if (modal) modal.hide();
+      }
+
+      return;
+    }
+  } catch(e){
+    console.error("Erro ao tentar fechar modal:", e);
+  }
+
+  // fallback simples
+  if (document.referrer && document.referrer !== '') {
+    window.location.href = document.referrer;
+  } else {
+    window.location.href = 'os.html';
+  }
+}
+
+/* ======================================================
+   CARREGAR TIPOS DE ATIVIDADE (do cadastro)
+   Origem: localStorage -> tipoOrdemServicos_v1
+   ====================================================== */
+function carregarTiposAtividade() {
+  const select = document.getElementById('campo_tipo');
+  if (!select) return;
+
+  let lista = [];
+  try {
+    lista = JSON.parse(localStorage.getItem('tipoOrdemServicos_v1')) || [];
+
+  } catch (e) {
+    lista = [];
+  }
+
+  // limpa mantendo "Selecione..."
+  select.innerHTML = '<option value="">Selecione...</option>';
+
+  // ordena por campo "ordem" se existir
+  lista.sort((a, b) => {
+    const oa = parseInt(a.ordem || 0, 10);
+    const ob = parseInt(b.ordem || 0, 10);
+    return oa - ob;
+  });
+
+  lista.forEach(item => {
+    // filtros opcionais (recomendado)
+// só bloqueia se for explicitamente "não"
+if (item.ativo === false) return;
+if (item.exibir === false) return;
+
+
+
+    const opt = document.createElement('option');
+    opt.value = item.codigo;           // valor salvo
+    opt.textContent = item.descricao;  // texto exibido
+    select.appendChild(opt);
+  });
+}
+
+function inicializarTipoAtividade() {
+  const select = document.getElementById('campo_tipo');
+  if (!select) return;
+
+  // força repaint e garante opção inicial
+  if (select.options.length > 1) {
+    select.selectedIndex = 0;
+  }
+}
+
+
+
+/* ---------- Quando abrir a página - carrega dados se houver codigo ---------- */
+window.addEventListener('DOMContentLoaded', () => {
+
+  
+
+
+  carregarTiposAtividade();        // carrega do localStorage
+  inicializarTipoAtividade();      // 👈 ESSENCIAL
+  carregarCodigo();
+  preencherDataHora();
+
+  atualizarAprovUI(null);
+
+  // 🔥 ESSENCIAL PARA O BOTÃO "NOVO"
+window.addEventListener('focus', () => {
+  carregarTiposAtividade();
+  inicializarTipoAtividade();
+});
+
+  // event listeners
+  document.getElementById('btnSave').addEventListener('click', salvarOrdem);
+  document.getElementById('btnExcluir').addEventListener('click', excluirOrdemAtual);
+  document.getElementById('btnClonar').addEventListener('click', clonarOrdemAtual);
+  document.getElementById('confirmAprov').addEventListener('click', confirmarAprovHandler);
+  document.getElementById('btnVoltar').addEventListener('click', voltarOS);
+
+  document.getElementById('btnAprov').addEventListener('click', function(){
+    const txt = this.innerText || '';
+    // decide ação pelo estado do botão
+    if (txt.indexOf('Enviar') !== -1 || txt.indexOf('Enviar') === 0) {
+      abrirModalAprov();
+    } else if (txt.indexOf('Aprovar') !== -1) {
+      aprovarDefinitivo();
+    } else {
+      // já aprovado — nada a fazer
+    }
+  });
+
+  // se veio com ?codigo=..., tenta carregar valores do storage
+  const params = new URLSearchParams(location.search);
+  const codigoQuery = params.get('codigo');
+  if (codigoQuery) {
+    const lista = safeGetLocalList();
+    const ordem = lista.find(o => String(o.codigo) === String(String(codigoQuery).padStart(6,'0')));
+    if (ordem) {
+      // preencher campos
+      document.getElementById('campo_data').value = ordem.data || document.getElementById('campo_data').value;
+      document.getElementById('campo_hora').value = ordem.hora || document.getElementById('campo_hora').value;
+      document.getElementById('campo_minuto').value = ordem.minuto || document.getElementById('campo_minuto').value;
+      document.getElementById('campo_tipo').value = ordem.tipo || '';
+      document.getElementById('campo_subtipo').value = ordem.subtipo || '';
+      document.getElementById('campo_equipe').value = ordem.equipe || '';
+      document.getElementById('campo_produto').value = ordem.produto || '';
+      document.getElementById('campo_area').value = ordem.area_total || '';
+      document.getElementById('campo_exec').value = ordem.area_exec || '';
+      document.getElementById('campo_obs').value = ordem.observacao || '';
+      if (ordem.notificacao) document.getElementById('campo_notif').value = '1';
+      
+
+      // atualiza UI de aprovação conforme status
+      atualizarAprovUI(ordem);
+    } else {
+      // se não encontrou, mostra Pendente
+      atualizarAprovUI(null);
+    }
+  } else {
+    // novo registro — Pendente por padrão
+    atualizarAprovUI(null);
+  }
+});
+
+</script>
+</body>
+</html>

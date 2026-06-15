@@ -1,0 +1,20 @@
+<html>
+    <body>
+        <script>
+            const myHeaders = new Headers();
+myHeaders.append("Authorization", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MTExMzIsImFjY291bnRJZCI6MTM3MDUsInVzZXJuYW1lIjoiamxlaXRlQGdkbXNlZWRzLmNvbSIsImlhdCI6MTcxMzEyMjQwOH0.yahYIwGj50YQRQWOm3FNKcCPXc7_gyhxzAt0wIQoTjY");
+myHeaders.append("x-api-key", "zypaq5RfjY12QTxAwpJyv6uIK8XiqyiS1oUyX7Ah");
+
+const requestOptions = {
+  method: "GET",
+  headers: myHeaders,
+  redirect: "follow"
+};
+
+fetch("https://prod-api.plugfield.com.br/data/hourly?device=2029&begin=16/11/2025 08&end=17/11/2025 08", requestOptions)
+  .then((response) => response.text())
+  .then((result) => console.log(result))
+  .catch((error) => console.error(error));
+        </script>
+    </body>
+</html>

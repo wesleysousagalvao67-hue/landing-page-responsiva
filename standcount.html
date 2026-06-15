@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Detecção de Pés de Soja — YOLO (TFJS)</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--accent:#10b981;--muted:#94a3b8;--glass: rgba(255,255,255,0.03)}
+    html,body{height:100%;margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,apple-system,'Helvetica Neue';background:linear-gradient(180deg,#071025 0%, #0b1220 100%);color:#e6eef8}
+    .wrap{max-width:1100px;margin:28px auto;padding:22px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));box-shadow:0 8px 30px rgba(2,6,23,0.6)}
+    h1{margin:0 0 6px;font-size:20px}
+    p.lead{margin:0 0 16px;color:var(--muted)}
+
+    .grid{display:grid;grid-template-columns:360px 1fr;gap:18px}
+    .card{background:var(--card);padding:12px;border-radius:10px}
+    .controls label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+    .controls input[type=file]{width:100%}
+    .btn{display:inline-block;padding:8px 12px;border-radius:8px;background:var(--accent);color:#051018;font-weight:600;border:none;cursor:pointer}
+    .small{font-size:13px;color:var(--muted)}
+
+    #canvasWrap{position:relative;border-radius:8px;overflow:hidden;background:#cfe9ff10;display:flex;align-items:center;justify-content:center;min-height:420px}
+    #imageCanvas{max-width:100%;height:auto;display:block}
+    #overlay{position:absolute;left:0;top:0;pointer-events:none}
+
+    .row{display:flex;gap:8px}
+    .stat{background:var(--glass);padding:10px;border-radius:8px;color:var(--muted);font-size:13px}
+
+    footer{margin-top:14px;color:var(--muted);font-size:13px}
+
+    /* responsive */
+    @media (max-width:880px){.grid{grid-template-columns:1fr}.card{margin-bottom:12px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Detecção de Pés de Soja — YOLO (TFJS)</h1>
+    <p class="lead">Site simples para rodar um modelo YOLO exportado para TensorFlow.js (model.json). Faça o upload da imagem e informe onde está o modelo (pasta com model.json). O script faz a inferência no navegador e desenha caixas.</p>
+
+    <div class="grid">
+      <div>
+        <div class="card controls">
+          <label>1) Modelo (URL ou caminho relativo) <span class="small">(ex: <em>/model/model.json</em> ou https://meusite.com/model.json)</span></label>
+          <input id="modelUrl" type="text" placeholder="/model/model.json" style="width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:inherit;margin-bottom:8px">
+
+          <label>2) Carregar imagem</label>
+          <input id="imgInput" type="file" accept="image/*">
+
+          <div style="margin-top:10px;display:flex;gap:8px;align-items:center">
+            <button id="loadModelBtn" class="btn">Carregar Modelo</button>
+            <button id="runBtn" class="btn" style="background:#2563eb">Rodar Detecção</button>
+          </div>
+
+          <div style="margin-top:12px">
+            <label>Confiança mínima: <span id="confVal">0.25</span></label>
+            <input id="confSlider" type="range" min="0" max="1" step="0.01" value="0.25" style="width:100%">
+          </div>
+
+          <div style="margin-top:12px">
+            <label>NMS IoU (supressão): <span id="iouVal">0.45</span></label>
+            <input id="iouSlider" type="range" min="0" max="1" step="0.01" value="0.45" style="width:100%">
+          </div>
+
+          <div style="margin-top:12px">
+            <label>Resultado</label>
+            <div class="row" style="margin-top:8px">
+              <div class="stat">Detecções: <strong id="detCount">0</strong></div>
+              <div class="stat">Tempo (ms): <strong id="timeMs">0</strong></div>
+            </div>
+          </div>
+
+          <hr style="border:none;border-top:1px solid rgba(255,255,255,0.03);margin:12px 0">
+          <div class="small">Instruções rápidas:
+            <ol style="margin:6px 0 0 18px;padding:0">
+              <li>Exporte seu modelo YOLO como <code>tfjs_graph_model</code> (model.json + shards) e coloque no servidor ou forneça a URL.</li>
+              <li>Coloque o caminho em "Modelo" (ex: <code>/model/model.json</code>).</li>
+              <li>Carregue uma foto (drone / top-down) e clique em "Rodar Detecção".</li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <strong>Notas técnicas</strong>
+          <ul style="margin:8px 0 0 18px;color:var(--muted)">
+            <li>Este exemplo assume que o modelo retorna um tensor de detecções com caixas, scores e classes ou que seja possível extrair boxes/scores via operações simples. Se seu modelo tiver saída diferente, posso adaptar o código.</li>
+            <li>Para processamento mais rápido de imagens grandes, redimensione antes ou use um modelo menor.</li>
+          </ul>
+        </div>
+
+      </div>
+
+      <div>
+        <div id="canvasWrap" class="card">
+          <canvas id="overlay"></canvas>
+          <img id="previewImg" alt="preview" style="display:none;max-width:100%">
+          <canvas id="imageCanvas"></canvas>
+        </div>
+
+        <footer>
+          Modelo: <span id="modelName">—</span> • Classes: <span id="classList">pe_soja</span>
+        </footer>
+      </div>
+    </div>
+  </div>
+
+  <!-- TensorFlow.js -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.11.0/dist/tf.min.js"></script>
+  <script>
+    // Y O L O  (TFJS) front-end inference helper
+    let model = null;
+    const modelNameEl = document.getElementById('modelName');
+    const previewImg = document.getElementById('previewImg');
+    const imageCanvas = document.getElementById('imageCanvas');
+    const overlay = document.getElementById('overlay');
+    const ctx = imageCanvas.getContext('2d');
+    const octx = overlay.getContext('2d');
+    const detCount = document.getElementById('detCount');
+    const timeMs = document.getElementById('timeMs');
+
+    document.getElementById('imgInput').addEventListener('change', ev => {
+      const f = ev.target.files[0];
+      if(!f) return;
+      const url = URL.createObjectURL(f);
+      previewImg.onload = () => {
+        previewImg.style.display = 'block';
+        // draw to canvas
+        imageCanvas.width = previewImg.naturalWidth;
+        imageCanvas.height = previewImg.naturalHeight;
+        overlay.width = previewImg.naturalWidth;
+        overlay.height = previewImg.naturalHeight;
+        ctx.drawImage(previewImg,0,0);
+      };
+      previewImg.src = url;
+    });
+
+    document.getElementById('loadModelBtn').addEventListener('click', async () => {
+      const url = document.getElementById('modelUrl').value.trim();
+      if(!url){alert('Informe a URL ou caminho para o model.json');return}
+      try{
+        modelNameEl.textContent = 'carregando...';
+        model = await tf.loadGraphModel(url);
+        modelNameEl.textContent = (model.modelUrl || url).split('/').pop();
+        alert('Modelo carregado com sucesso!');
+      }catch(err){
+        console.error(err);
+        alert('Erro ao carregar o modelo. Verifique o caminho e console para detalhes.');
+        modelNameEl.textContent = '—';
+      }
+    });
+
+    document.getElementById('runBtn').addEventListener('click', async () => {
+      if(!model){alert('Carregue o modelo primeiro');return}
+      if(!previewImg.src){alert('Carregue uma imagem primeiro');return}
+
+      // get parameters
+      const conf = parseFloat(document.getElementById('confSlider').value);
+      const iou = parseFloat(document.getElementById('iouSlider').value);
+      document.getElementById('confVal').textContent = conf.toFixed(2);
+      document.getElementById('iouVal').textContent = iou.toFixed(2);
+
+      // prepare input tensor (resize to model expected size if we can detect it)
+      const t0 = performance.now();
+      // try to get input shape from model.inputs[0].shape, fallback to 640
+      let inShape = 640;
+      try{const s = model.inputs && model.inputs[0] && model.inputs[0].shape; if(s && s.length>=3) inShape = s[1];}catch(e){}
+
+      const imgTensor = tf.browser.fromPixels(previewImg).toFloat();
+      const resized = tf.image.resizeBilinear(imgTensor, [inShape, inShape]);
+      // normalize [0,255] -> [0,1]
+      const norm = resized.div(255.0).expandDims(0);
+
+      // run model
+      let outputs;
+      try{
+        outputs = await model.executeAsync(norm);
+      }catch(err){
+        console.error('Erro na inferência:',err);
+        alert('Erro durante a inferência. Veja o console para detalhes.');
+        tf.dispose([imgTensor,resized,norm]);
+        return;
+      }
+
+      // outputs can be a tensor or array of tensors. Normalize to array
+      let outArr = Array.isArray(outputs) ? outputs : [outputs];
+
+      // try to parse common patterns: [boxes, scores, classes] or a single tensor [N,6] (x,y,w,h,score,class)
+      // We'll attempt several heuristics. If they don't match your model, I'll adapt.
+
+      let boxesTensor=null, scoresTensor=null, classesTensor=null;
+
+      // heuristic 1: outputs length >=3 and shapes match
+      try{
+        if(outArr.length>=3){
+          // try to detect which is boxes (2D), scores (1D) etc.
+          for(const t of outArr){
+            const s = t.shape;
+            if(s.length===3 && s[2]===4) boxesTensor = t; // [1,N,4]
+            else if(s.length===2 && s[1]===4) boxesTensor = t; // [N,4]
+            else if(s.length===2 && s[1]===1) scoresTensor = t.squeeze();
+            else if(s.length===2 && s[1]===80) classesTensor = t; // class logits
+            else if(s.length===1) scoresTensor = t;
+          }
+        }
+      }catch(e){console.warn(e)}
+
+      // heuristic 2: single tensor [N,6] -> x1,y1,x2,y2,score,class
+      try{
+        if(!boxesTensor && outArr.length===1){
+          const s = outArr[0].shape;
+          if(s.length===2 && (s[1]===6 || s[1]===7 || s[1]===5)){
+            const det = outArr[0];
+            // convert to boxes/scores/classes
+            const data = await det.array();
+            const boxes=[]; const scores=[]; const classes=[];
+            for(const row of data){
+              // prefer format [x1,y1,x2,y2,score,class]
+              const x1=row[0], y1=row[1], x2=row[2], y2=row[3];
+              const score=row[4];
+              const cls = row.length>5?Math.round(row[5]):0;
+              boxes.push([y1,x1,y2,x2]); // convert to ymin,xmin,ymax,xmax for NMS
+              scores.push(score);
+              classes.push(cls);
+            }
+            // perform NMS on CPU arrays
+            renderDetectionsFromArrays(boxes,scores,classes,conf,iou, t0);
+            // cleanup
+            tf.dispose([imgTensor,resized,norm,det]);
+            outArr.forEach(t=>{if(t && t.dispose) t.dispose()});
+            return;
+          }
+        }
+      }catch(e){console.warn(e)}
+
+      // heuristic 3: if we have boxesTensor but maybe with batch dim
+      try{
+        if(boxesTensor){
+          // make sure boxes is [N,4]
+          let bt = boxesTensor;
+          if(bt.shape.length===3) bt = bt.squeeze();
+          boxesTensor = bt;
+        }
+      }catch(e){console.warn(e)}
+
+      // if classes are logits, pick argmax
+      try{
+        if(classesTensor){
+          let ct = classesTensor;
+          if(ct.shape.length===3) ct = ct.squeeze();
+          // argmax across classes
+          classesTensor = ct.argMax(1);
+        }
+      }catch(e){console.warn(e)}
+
+      // if scores not found, try to find a tensor with shape [N]
+      try{
+        if(!scoresTensor){
+          for(const t of outArr){
+            if(t.shape.length===1){scoresTensor=t;break}
+            if(t.shape.length===2 && t.shape[1]===1){scoresTensor=t.squeeze();break}
+          }
+        }
+      }catch(e){console.warn(e)}
+
+      // final attempt: if we have boxes and scores, continue
+      if(boxesTensor && scoresTensor){
+        // convert to arrays and run NMS
+        const boxes = await boxesTensor.array();
+        const scores = await scoresTensor.array();
+        let classes = [];
+        if(classesTensor) classes = await classesTensor.array(); else classes = new Array(scores.length).fill(0);
+        // boxes may be in [x,y,w,h] normalized or absolute. Normalize to [ymin,xmin,ymax,xmax] in pixels
+
+        const boxesPixels = boxes.map(b=>{
+          // b could be [x1,y1,x2,y2] or [x,y,w,h]
+          if(b.length!==4) return [0,0,0,0];
+          const W = previewImg.naturalWidth, H = previewImg.naturalHeight;
+          let x1=b[0], y1=b[1], x2=b[2], y2=b[3];
+          // if values <=1 assume normalized
+          if(Math.max(...b)<=1.01){ x1 *= W; x2 *= W; y1 *= H; y2 *= H; }
+          // if looks like [x,y,w,h]
+          if(x2 < x1 || y2 < y1){ // maybe w,h
+            const w = b[2], h = b[3];
+            x2 = x1 + w; y2 = y1 + h;
+          }
+          return [y1, x1, y2, x2];
+        });
+
+        renderDetectionsFromArrays(boxesPixels, scores, classes, conf, iou, t0);
+        tf.dispose([imgTensor,resized,norm]);
+        outArr.forEach(t=>{if(t && t.dispose) t.dispose()});
+        return;
+      }
+
+      // If we get here: couldn't parse outputs automatically
+      alert('Não foi possível interpretar automaticamente as saídas do seu modelo. Veja o console e me envie o modelo/output para eu adaptar o código.');
+      console.log('Model outputs:', outArr);
+      tf.dispose([imgTensor,resized,norm]);
+      outArr.forEach(t=>{if(t && t.dispose) t.dispose()});
+
+    });
+
+    async function renderDetectionsFromArrays(boxes, scores, classes, confThresh, iouThresh, t0){
+      // boxes: array of [ymin,xmin,ymax,xmax] in pixels
+      // scores: array
+      // classes: array
+      const idxs = [];
+      for(let i=0;i<scores.length;i++) if(scores[i]>=confThresh) idxs.push(i);
+      const boxesFiltered = idxs.map(i=>boxes[i]);
+      const scoresFiltered = idxs.map(i=>scores[i]);
+      const classesFiltered = idxs.map(i=>classes[i]);
+
+      if(boxesFiltered.length===0){
+        clearOverlay(); detCount.textContent = '0'; timeMs.textContent = Math.round(performance.now()-t0); return;
+      }
+
+      // convert to tensors for NMS
+      const bTensor = tf.tensor2d(boxesFiltered.map(b=>[b[0],b[1],b[2],b[3]]));
+      const sTensor = tf.tensor1d(scoresFiltered);
+      // tf.image.nonMaxSuppression expects [y1,x1,y2,x2]
+      const selected = await tf.image.nonMaxSuppressionAsync(bTensor, sTensor, 200, iouThresh, confThresh);
+      const selectedIdx = await selected.array();
+
+      const chosenBoxes = selectedIdx.map(i=>boxesFiltered[i]);
+      const chosenScores = selectedIdx.map(i=>scoresFiltered[i]);
+      const chosenClasses = selectedIdx.map(i=>classesFiltered[i]);
+
+      // draw
+      clearOverlay();
+      octx.lineWidth = Math.max(2, Math.round(previewImg.naturalWidth/600));
+      octx.font = `${Math.max(12, Math.round(previewImg.naturalWidth/120))}px sans-serif`;
+      for(let i=0;i<chosenBoxes.length;i++){
+        const b = chosenBoxes[i];
+        const score = chosenScores[i];
+        const cls = chosenClasses[i];
+        const x = b[1], y = b[0], w = b[3]-b[1], h = b[2]-b[0];
+        // box
+        octx.strokeStyle = '#10b981';
+        octx.fillStyle = 'rgba(16,185,129,0.18)';
+        octx.beginPath(); octx.rect(x,y,w,h); octx.fill(); octx.stroke();
+        // label
+        const label = `pe_soja ${ (score*100).toFixed(1) }%`;
+        const txtW = octx.measureText(label).width + 8;
+        octx.fillStyle = '#10b981';
+        octx.fillRect(x, Math.max(0,y-22), txtW, 20);
+        octx.fillStyle = '#021019';
+        octx.fillText(label, x+4, Math.max(14,y-8));
+      }
+
+      detCount.textContent = String(chosenBoxes.length);
+      timeMs.textContent = String(Math.round(performance.now()-t0));
+
+      // cleanup
+      bTensor.dispose(); sTensor.dispose(); selected.dispose();
+    }
+
+    function clearOverlay(){
+      octx.clearRect(0,0,overlay.width,overlay.height);
+    }
+
+  </script>
+</body>
+</html>

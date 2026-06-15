@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Inventário</title>
+
+<!-- JQuery -->
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+<!-- Bootstrap -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<style>
+/* Espaço por causa do header fixo */
+#header {
+    margin-bottom: 100px; 
+}
+
+/* Tabela */
+table tbody tr:hover {
+    background-color: #eef3ee;
+    cursor: pointer;
+}
+</style>
+
+</head>
+<body>
+
+<!-- =============== HEADER =============== -->
+<div id="header"></div>
+
+<script>
+$(function () {
+    $("#header").load("header.html");
+});
+</script>
+
+
+<div class="container mt-5">
+
+    <h2 class="mb-4">Inventário</h2>
+
+    <!-- BOTÃO NOVO -->
+    <button class="btn btn-success mb-3" id="btnNovo">+ Novo</button>
+
+    <!-- TABELA -->
+    <table class="table table-bordered">
+        <thead class="table-success">
+            <tr>
+                <th>Código</th>
+                <th>Descrição</th>
+                <th>Data</th>
+                <th>Local</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody id="tabelaInventario"></tbody>
+    </table>
+</div>
+
+
+<!-- =============== MODAL =============== -->
+<div class="modal fade" id="modalInventario">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      
+      <div class="modal-header">
+        <h5 class="modal-title">Inventário</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body">
+        <form id="formInventario">
+
+            <input type="hidden" id="idRegistro">
+
+            <label>Descrição</label>
+            <input type="text" id="descricao" class="form-control mb-2">
+
+            <label>Data</label>
+            <input type="date" id="data" class="form-control mb-2">
+
+            <label>Local</label>
+            <input type="text" id="local" class="form-control mb-2">
+
+            <label>Status</label>
+            <input type="text" id="status" class="form-control mb-2">
+
+        </form>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-danger" id="btnExcluir" style="display:none">Excluir</button>
+        <button class="btn btn-primary" id="btnSalvar">Salvar</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+let inventario = JSON.parse(localStorage.getItem("inventario")) || [];
+
+// Atualiza tabela
+function atualizarTabela() {
+    let html = "";
+    inventario.forEach((item, i) => {
+        html += `
+        <tr data-id="${i}">
+            <td>${item.codigo}</td>
+            <td>${item.descricao}</td>
+            <td>${item.data}</td>
+            <td>${item.local}</td>
+            <td>${item.status}</td>
+        </tr>`;
+    });
+    $("#tabelaInventario").html(html);
+}
+
+// NOVO
+$("#btnNovo").click(() => {
+    $("#idRegistro").val("");
+    $("#formInventario")[0].reset();
+    $("#btnExcluir").hide();
+    $("#modalInventario").modal("show");
+});
+
+// CLIQUE NA LINHA (EDITAR)
+$(document).on("click", "table tbody tr", function () {
+    const id = $(this).data("id");
+    const item = inventario[id];
+
+    $("#idRegistro").val(id);
+    $("#descricao").val(item.descricao);
+    $("#data").val(item.data);
+    $("#local").val(item.local);
+    $("#status").val(item.status);
+
+    $("#btnExcluir").show();
+    $("#modalInventario").modal("show");
+});
+
+// SALVAR
+$("#btnSalvar").click(() => {
+    let id = $("#idRegistro").val();
+
+    let registro = {
+        codigo: id === "" ? "C" + (inventario.length + 1).toString().padStart(4, "0") : inventario[id].codigo,
+        descricao: $("#descricao").val(),
+        data: $("#data").val(),
+        local: $("#local").val(),
+        status: $("#status").val()
+    };
+
+    if (id === "") inventario.push(registro);
+    else inventario[id] = registro;
+
+    localStorage.setItem("inventario", JSON.stringify(inventario));
+    atualizarTabela();
+    $("#modalInventario").modal("hide");
+});
+
+// EXCLUIR
+$("#btnExcluir").click(() => {
+    let id = $("#idRegistro").val();
+    inventario.splice(id, 1);
+    localStorage.setItem("inventario", JSON.stringify(inventario));
+    atualizarTabela();
+    $("#modalInventario").modal("hide");
+});
+
+// Inicializa tabela
+atualizarTabela();
+</script>
+
+</body>
+</html>

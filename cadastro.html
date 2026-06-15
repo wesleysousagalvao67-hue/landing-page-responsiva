@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Frota — SPA</title>
+
+  <!-- Font Awesome (ícones) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <style>
+    :root{
+      --bg:#f3f4f6;
+      --card:#ffffff;
+      --muted:#374151;
+      --border:#e5e7eb;
+      --green:#16a34a;
+      --danger:#dc2626;
+      --light:#f9fafb;
+    }
+
+    body{
+      font-family: "Segoe UI", Arial, sans-serif;
+      margin:0;
+      background:var(--bg);
+      color:var(--muted);
+    }
+
+    /* header importado */
+    #header { width:100%; margin-bottom:50px; }
+
+    .container {
+      padding: 28px 20px 60px;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .page-title{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      font-size:1.25rem;
+      font-weight:700;
+      color: #0f5132;
+      margin-bottom:16px;
+    }
+
+    .actions {
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-bottom:14px;
+    }
+
+    button {
+      border: none;
+      padding:8px 14px;
+      border-radius:8px;
+      cursor:pointer;
+      font-weight:600;
+      font-size:0.95rem;
+    }
+
+    .btn-new { background:var(--green); color:#fff; }
+    .btn-refresh, .btn-neutral { background:#e9ecef; color:var(--muted); }
+    .btn-alt { background:#d1fae5; color:var(--muted); } /* subtle */
+    .btn-danger { background:var(--danger); color:#fff; }
+
+    .filters-row {
+      display:flex;
+      gap:12px;
+      align-items:center;
+      margin-bottom:12px;
+    }
+
+    .filters-row label { font-weight:600; margin-right:6px; }
+
+    .card {
+      background:var(--card);
+      border-radius:8px;
+      box-shadow:0 2px 8px rgba(0,0,0,0.04);
+      padding:12px;
+      border:1px solid var(--border);
+    }
+
+    .table-wrap {
+      margin-top:12px;
+      overflow:auto;
+    }
+
+    table {
+      width:100%;
+      border-collapse:collapse;
+      font-size:0.95rem;
+    }
+
+    th, td {
+      padding:10px 12px;
+      border-bottom:1px solid var(--border);
+      text-align:left;
+      white-space:nowrap;
+    }
+
+    th {
+      background:var(--light);
+      font-weight:700;
+      color:var(--muted);
+    }
+
+    tr:hover td { background:#fbfbfb; }
+
+    .filter-input {
+      width:140px;
+      padding:6px 8px;
+      border-radius:6px;
+      border:1px solid var(--border);
+      background:var(--light);
+    }
+
+    /* modal style */
+    .modal-backdrop {
+      position:fixed; inset:0; background:rgba(0,0,0,0.45);
+      display:none; align-items:center; justify-content:center; z-index:2000;
+    }
+    .modal {
+      width:920px; max-width:95%;
+      background:var(--card);
+      border-radius:10px;
+      padding:18px;
+      box-shadow:0 8px 40px rgba(0,0,0,0.25);
+    }
+
+    .modal-header { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px; }
+    .modal-title { font-weight:700; color:#0f5132; display:flex; align-items:center; gap:8px; }
+
+    .form-grid {
+      display:grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap:12px 16px;
+    }
+
+    .form-grid .full { grid-column:1/-1; }
+    input[type="text"], input[type="number"], input[type="date"], select {
+      width:100%;
+      padding:8px 10px;
+      border-radius:8px;
+      border:1px solid var(--border);
+      background:var(--light);
+      font-size:0.95rem;
+    }
+
+    .modal-actions { display:flex; gap:10px; justify-content:flex-end; margin-top:14px; }
+
+    /* toast */
+    .toast {
+      position:fixed;
+      left:50%;
+      transform:translateX(-50%);
+      bottom:28px;
+      padding:10px 18px;
+      background:var(--green);
+      color:#fff;
+      border-radius:8px;
+      visibility:hidden; opacity:0; transition:all .35s;
+      z-index:3000;
+    }
+    .toast.show { visibility:visible; opacity:1; bottom:48px; }
+    .toast.error { background:var(--danger); }
+
+    /* pagination */
+    .pager { display:flex; align-items:center; justify-content:space-between; margin-top:10px; gap:12px; }
+    .pager .pages { display:flex; gap:6px; align-items:center; }
+    .page-btn { padding:6px 10px; border-radius:6px; border:1px solid #e6e6e6; background:#fff; cursor:pointer; }
+    .page-btn.active { background:#0f5132; color:#fff; border-color:#0f5132; }
+
+    @media (max-width:980px){
+      .form-grid { grid-template-columns: repeat(2,1fr); }
+      .filters-row { flex-direction:column; align-items:flex-start; gap:8px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header imported -->
+  <div id="header"></div>
+
+  <div class="container">
+    <div class="page-title"><i class="fas fa-truck-moving"></i> Frota</div>
+
+    <div class="actions">
+      <button id="btnNew" class="btn-new"><i class="fas fa-plus"></i> Novo</button>
+      <button id="btnRefresh" class="btn-refresh"><i class="fas fa-rotate-right"></i> Recarregar</button>
+      <button id="btnCosts" class="btn-neutral"><i class="fas fa-money-bill-wave"></i> Ver Custos</button>
+      <button id="btnBulk" class="btn-neutral"><i class="fas fa-edit"></i> Alterar vários</button>
+      <button id="btnReports" class="btn-neutral"><i class="fas fa-chart-bar"></i> Relatórios</button>
+
+      <div style="margin-left:auto; display:flex; align-items:center; gap:10px;">
+        <label style="font-weight:600; color:var(--muted);">Filtro:</label>
+        <label style="display:flex; gap:8px; align-items:center;"><input type="radio" name="ownerFilter" value="proprio" checked> Próprio</label>
+        <label style="display:flex; gap:8px; align-items:center;"><input type="radio" name="ownerFilter" value="terceiro"> Terceirizados</label>
+        <label style="display:flex; gap:8px; align-items:center;"><input type="radio" name="ownerFilter" value="todos"> Todos</label>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; align-items:center; gap:12px; margin-bottom:10px; flex-wrap:wrap;">
+        <div>
+          <label class="muted" style="font-weight:600; font-size:0.9rem;">Procurar</label><br>
+          <input id="globalSearch" class="filter-input" placeholder="Pesquisar Código, Descrição, Marca...">
+        </div>
+
+        <div style="margin-left:auto; display:flex; gap:8px; align-items:center;">
+          <div style="font-weight:600; color:var(--muted);">Total: <span id="totalCount">0</span></div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table id="fleetTable" aria-label="Tabela de frota">
+          <thead>
+            <tr>
+              <th data-col="codigo">Código<br><input class="filter-input col-filter" data-col="codigo"></th>
+              <th data-col="descricao">Descrição<br><input class="filter-input col-filter" data-col="descricao"></th>
+              <th data-col="modelo">Modelo<br><input class="filter-input col-filter" data-col="modelo"></th>
+              <th data-col="tipo">Tipo<br><input class="filter-input col-filter" data-col="tipo"></th>
+              <th data-col="placa">Placa<br><input class="filter-input col-filter" data-col="placa"></th>
+              <th data-col="classificacao">Classificação<br><input class="filter-input col-filter" data-col="classificacao"></th>
+              <th data-col="terceiro">Terceiro<br><input class="filter-input col-filter" data-col="terceiro"></th>
+              <th data-col="centro">Centro de custo<br><input class="filter-input col-filter" data-col="centro"></th>
+              <th data-col="ativo">Ativo<br><input class="filter-input col-filter" data-col="ativo"></th>
+              <th data-col="permiteImpl">Permite Impl.<br><input class="filter-input col-filter" data-col="permiteImpl"></th>
+              <th data-col="eImplemento">É um implem.<br><input class="filter-input col-filter" data-col="eImplemento"></th>
+              <th data-col="marca">Marca<br><input class="filter-input col-filter" data-col="marca"></th>
+              <th data-col="ano">Ano<br><input class="filter-input col-filter" data-col="ano"></th>
+            </tr>
+          </thead>
+          <tbody id="fleetBody"></tbody>
+        </table>
+      </div>
+
+      <div class="pager">
+        <div class="pages" id="pagination"></div>
+        <div>
+          <label style="font-weight:600; margin-right:8px;">Linhas</label>
+          <select id="pageSize" style="padding:6px 8px; border-radius:6px; border:1px solid #e6e6e6;">
+            <option>5</option><option selected>10</option><option>25</option><option>50</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal (novo / editar) -->
+  <div id="modalBackdrop" class="modal-backdrop" role="dialog" aria-hidden="true">
+    <div class="modal" role="document" aria-modal="true">
+      <div class="modal-header">
+        <div class="modal-title"><i class="fas fa-truck"></i> <span id="modalTitle">Novo Veículo</span></div>
+        <button id="modalClose" title="Fechar" style="background:#eee;border-radius:8px;padding:8px 10px;border:1px solid #ddd;cursor:pointer;"><i class="fas fa-times"></i></button>
+      </div>
+
+      <div>
+        <div style="margin-bottom:10px; display:flex; gap:8px; align-items:center;">
+          <button id="saveBtn" class="btn-new">Salvar</button>
+          <button id="cancelBtn" class="btn-cancel" style="background:#e6e6e6;">Cancelar</button>
+          <button id="delBtn" class="btn-danger" style="display:none;">Excluir</button>
+        </div>
+
+        <form id="fleetForm">
+          <div class="form-grid">
+            <div>
+              <label>Código</label>
+              <input id="f_codigo" type="text" readonly>
+            </div>
+
+            <div>
+              <label>Descrição</label>
+              <input id="f_descricao" type="text" required>
+            </div>
+
+            <div>
+              <label>Modelo</label>
+              <input id="f_modelo" type="text">
+            </div>
+
+            <div>
+              <label>Tipo</label>
+              <select id="f_tipo">
+                <option>Frota</option>
+                <option>Caminhão</option>
+                <option>Trator</option>
+                <option>Equipamento</option>
+                <option>Outro</option>
+              </select>
+            </div>
+
+            <div>
+              <label>Placa</label>
+              <input id="f_placa" type="text">
+            </div>
+
+            <div>
+              <label>Classificação</label>
+              <input id="f_classificacao" type="text">
+            </div>
+
+            <div>
+              <label>Terceiro</label>
+              <select id="f_terceiro">
+                <option>Não</option>
+                <option>Sim</option>
+              </select>
+            </div>
+
+            <div>
+              <label>Centro de custo</label>
+              <select id="f_centro">
+                <option>Administrativo</option>
+                <option>Operacional</option>
+                <option>Manutenção</option>
+                <option>Safra 2024/2025</option>
+              </select>
+            </div>
+
+            <div>
+              <label>Ativo</label>
+              <select id="f_ativo"><option>Sim</option><option>Não</option></select>
+            </div>
+
+            <div>
+              <label>Permite Implantação</label>
+              <select id="f_permImpl"><option>Sim</option><option>Não</option></select>
+            </div>
+
+            <div>
+              <label>É um implemento</label>
+              <select id="f_eImplem"><option>Não</option><option>Sim</option></select>
+            </div>
+
+            <div>
+              <label>Marca</label>
+              <input id="f_marca" type="text">
+            </div>
+
+            <div>
+              <label>Ano</label>
+              <input id="f_ano" type="number" min="1900" max="2100">
+            </div>
+
+            <div class="full">
+              <label>Observações</label>
+              <input id="f_obs" type="text">
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+  (function(){
+    // Load header.html (must be served via HTTP)
+    fetch('header.html')
+      .then(r => r.text())
+      .then(html => document.getElementById('header').innerHTML = html)
+      .catch(e => console.warn('Não foi possível carregar header.html — use servidor local.', e));
+
+    // Sample seed data
+    let data = [
+      { codigo:'0029', descricao:'Trator JD 6125', modelo:'6125J', tipo:'Frota', placa:'ABC-1234', classificacao:'Trator', terceiro:'Não', centro:'Operacional', ativo:'Sim', permiteImpl:'Sim', eImplemento:'Não', marca:'John Deere', ano:2022 },
+      { codigo:'0030', descricao:'Trator JD 5090', modelo:'5090E', tipo:'Frota', placa:'DEF-5678', classificacao:'Trator', terceiro:'Não', centro:'Operacional', ativo:'Sim', permiteImpl:'Sim', eImplemento:'Não', marca:'John Deere', ano:0 }
+    ];
+
+    // State
+    const state = { page:1, pageSize:10, filters:{}, global:'', sortKey:null, sortDir:1 };
+
+    // DOM refs
+    const tbody = document.getElementById('fleetBody');
+    const totalCount = document.getElementById('totalCount');
+    const pagination = document.getElementById('pagination');
+    const pageSizeSel = document.getElementById('pageSize');
+    const globalSearch = document.getElementById('globalSearch');
+    const colFilters = document.querySelectorAll('.col-filter');
+
+    // Modal elements
+    const modalBackdrop = document.getElementById('modalBackdrop');
+    const modalTitle = document.getElementById('modalTitle');
+    const saveBtn = document.getElementById('saveBtn');
+    const cancelBtn = document.getElementById('cancelBtn');
+    const delBtn = document.getElementById('delBtn');
+
+    // Form fields
+    const F = {
+      codigo: document.getElementById('f_codigo'),
+      descricao: document.getElementById('f_descricao'),
+      modelo: document.getElementById('f_modelo'),
+      tipo: document.getElementById('f_tipo'),
+      placa: document.getElementById('f_placa'),
+      classificacao: document.getElementById('f_classificacao'),
+      terceiro: document.getElementById('f_terceiro'),
+      centro: document.getElementById('f_centro'),
+      ativo: document.getElementById('f_ativo'),
+      permImpl: document.getElementById('f_permImpl'),
+      eImplem: document.getElementById('f_eImplem'),
+      marca: document.getElementById('f_marca'),
+      ano: document.getElementById('f_ano'),
+      obs: document.getElementById('f_obs')
+    };
+
+    let editingRow = null; // reference to array item
+
+    // Utility: generate next code (incremental)
+    function generateCode(){
+      const max = data.reduce((m,it)=>{
+        const n = parseInt(it.codigo,10);
+        return isNaN(n) ? m : Math.max(m,n);
+      },0);
+      return String(max+1).padStart(4,'0');
+    }
+
+    // Render
+    function render(){
+      // apply global & column filters
+      const global = state.global.toLowerCase();
+      let filtered = data.filter(it=>{
+        // column filters
+        for(const key in state.filters){
+          const v = state.filters[key];
+          if(v && !String(it[key]||'').toLowerCase().includes(v)) return false;
+        }
+        if(global){
+          const hay = Object.values(it).join(' ').toLowerCase();
+          if(!hay.includes(global)) return false;
+        }
+        return true;
+      });
+
+      // sort
+      if(state.sortKey){
+        const k = state.sortKey;
+        filtered.sort((a,b)=>{
+          const A = String(a[k]||'').toLowerCase();
+          const B = String(b[k]||'').toLowerCase();
+          if(!isNaN(parseFloat(A)) && !isNaN(parseFloat(B))){
+            return state.sortDir * (parseFloat(A)-parseFloat(B));
+          }
+          return state.sortDir * A.localeCompare(B);
+        });
+      }
+
+      // totals & pagination
+      totalCount.textContent = filtered.length;
+      const pageSize = parseInt(state.pageSize,10);
+      const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+      if(state.page > totalPages) state.page = totalPages;
+      const start = (state.page-1)*pageSize;
+      const rows = filtered.slice(start, start+pageSize);
+
+      // fill tbody
+      tbody.innerHTML = '';
+      rows.forEach((it, idx)=>{
+        const tr = document.createElement('tr');
+        tr.style.cursor = 'pointer';
+        tr.innerHTML = `
+          <td>${escape(it.codigo)}</td>
+          <td>${escape(it.descricao)}</td>
+          <td>${escape(it.modelo)}</td>
+          <td>${escape(it.tipo)}</td>
+          <td>${escape(it.placa)}</td>
+          <td>${escape(it.classificacao)}</td>
+          <td>${escape(it.terceiro)}</td>
+          <td>${escape(it.centro)}</td>
+          <td>${escape(it.ativo)}</td>
+          <td>${escape(it.permiteImpl)}</td>
+          <td>${escape(it.eImplemento)}</td>
+          <td>${escape(it.marca)}</td>
+          <td>${escape(it.ano)}</td>
+        `;
+        // attach click to open edit
+        tr.addEventListener('click', () => openEditModal(it));
+        tbody.appendChild(tr);
+      });
+
+      // pagination UI
+      renderPagination(totalPages);
+      updateSortIndicators();
+    }
+
+    function renderPagination(totalPages){
+      pagination.innerHTML = '';
+      const createBtn = (p, label, active=false, disabled=false) => {
+        const b = document.createElement('button');
+        b.className = 'page-btn' + (active ? ' active' : '');
+        b.textContent = label;
+        b.disabled = disabled;
+        b.addEventListener('click', ()=> { state.page = p; render(); });
+        return b;
+      };
+      // prev
+      pagination.appendChild(createBtn(Math.max(1,state.page-1),'«',false,state.page===1));
+      // pages window
+      const delta = 2;
+      const left = Math.max(1, state.page - delta);
+      const right = Math.min(totalPages, state.page + delta);
+      if(left>1){ pagination.appendChild(createBtn(1,'1')); if(left>2) pagination.appendChild(document.createTextNode(' ... ')); }
+      for(let p=left;p<=right;p++) pagination.appendChild(createBtn(p,String(p), p===state.page));
+      if(right<totalPages){ if(right<totalPages-1) pagination.appendChild(document.createTextNode(' ... ')); pagination.appendChild(createBtn(totalPages,String(totalPages))); }
+      // next
+      pagination.appendChild(createBtn(Math.min(totalPages,state.page+1),'»',false,state.page===totalPages));
+    }
+
+    // sort indicators
+    function updateSortIndicators(){
+      document.querySelectorAll('th[data-col]').forEach(th=>{
+        const key = th.dataset.col;
+        th.querySelector('.sort-ind')?.remove();
+        const sp = document.createElement('span'); sp.className='sort-ind';
+        sp.style.marginLeft='6px';
+        if(state.sortKey===key) sp.textContent = state.sortDir===1 ? '▲' : '▼';
+        th.appendChild(sp);
+      });
+    }
+
+    // helpers
+    function escape(s){ return String(s==null?'':s); }
+    function showToast(msg, isError=false){
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = 'toast' + (isError? ' error': '') + ' show';
+      setTimeout(()=> t.className = 'toast', 2500);
+    }
+
+    // Filters: column inputs
+    colFilters.forEach(inp => {
+      inp.addEventListener('input', e=>{
+        state.filters[inp.dataset.col] = e.target.value.trim().toLowerCase();
+        state.page = 1;
+        render();
+      });
+    });
+
+    // Global search
+    globalSearch.addEventListener('input', e=>{
+      state.global = e.target.value.trim().toLowerCase();
+      state.page = 1;
+      render();
+    });
+
+    // Page size
+    pageSizeSel.addEventListener('change', e=>{
+      state.pageSize = e.target.value;
+      state.page = 1; render();
+    });
+
+    // Table header sort
+    document.querySelectorAll('th[data-col]').forEach(th=>{
+      th.style.cursor = 'pointer';
+      th.addEventListener('click', ()=>{
+        const key = th.dataset.col;
+        if(state.sortKey === key) state.sortDir *= -1;
+        else { state.sortKey = key; state.sortDir = 1; }
+        render();
+      });
+    });
+
+    // New button open modal
+    document.getElementById('btnNew').addEventListener('click', ()=>{
+      editingRow = null;
+      modalTitle.textContent = 'Novo Veículo';
+      delBtn.style.display = 'none';
+      // generate code
+      F.codigo.value = generateCode();
+      // clear rest
+      Object.keys(F).forEach(k => { if(k!=='codigo') F[k].value = (k==='terceiro' || k==='ativo' || k==='permImpl' || k==='eImplem') ? (k==='terceiro'?'Não': 'Sim') : ''; });
+      openModal();
+    });
+
+    // open modal function
+    function openModal(){ modalBackdrop.style.display = 'flex'; modalBackdrop.setAttribute('aria-hidden','false'); }
+    function closeModal(){ modalBackdrop.style.display = 'none'; modalBackdrop.setAttribute('aria-hidden','true'); }
+
+    document.getElementById('modalClose').addEventListener('click', closeModal);
+    cancelBtn.addEventListener('click', closeModal);
+
+    // open edit modal given item
+    function openEditModal(item){
+      editingRow = item;
+      modalTitle.textContent = 'Editar Veículo';
+      delBtn.style.display = 'inline-block';
+      // fill form
+      F.codigo.value = item.codigo || '';
+      F.descricao.value = item.descricao || '';
+      F.modelo.value = item.modelo || '';
+      F.tipo.value = item.tipo || '';
+      F.placa.value = item.placa || '';
+      F.classificacao.value = item.classificacao || '';
+      F.terceiro.value = item.terceiro || 'Não';
+      F.centro.value = item.centro || '';
+      F.ativo.value = item.ativo || 'Sim';
+      F.permImpl.value = item.permiteImpl || 'Não';
+      F.eImplem.value = item.eImplemento || 'Não';
+      F.marca.value = item.marca || '';
+      F.ano.value = item.ano || '';
+      F.obs.value = item.obs || '';
+      openModal();
+    }
+
+    // Save (new / edit)
+    saveBtn.addEventListener('click', ()=>{
+      // validate minimal
+      if(!F.descricao.value.trim()){
+        showToast('Descrição é obrigatória', true);
+        return;
+      }
+
+      const payload = {
+        codigo: F.codigo.value.trim(),
+        descricao: F.descricao.value.trim(),
+        modelo: F.modelo.value.trim(),
+        tipo: F.tipo.value,
+        placa: F.placa.value.trim(),
+        classificacao: F.classificacao.value.trim(),
+        terceiro: F.terceiro.value,
+        centro: F.centro.value,
+        ativo: F.ativo.value,
+        permiteImpl: F.permImpl.value,
+        eImplemento: F.eImplem.value,
+        marca: F.marca.value.trim(),
+        ano: F.ano.value ? parseInt(F.ano.value,10) : '',
+        obs: F.obs.value.trim()
+      };
+
+      if(editingRow){
+        // update object in data
+        const idx = data.findIndex(d => d.codigo === editingRow.codigo);
+        if(idx !== -1) data[idx] = payload;
+        showToast('Registro atualizado');
+      } else {
+        // add new
+        // ensure unique code
+        if(!payload.codigo) payload.codigo = generateCode();
+        data.unshift(payload);
+        showToast('Registro criado');
+      }
+
+      closeModal();
+      render();
+    });
+
+    // Delete
+    delBtn.addEventListener('click', ()=>{
+      if(!editingRow) return;
+      if(!confirm('Deseja realmente excluir este veículo?')) return;
+      data = data.filter(d => d.codigo !== editingRow.codigo);
+      editingRow = null;
+      closeModal();
+      render();
+      showToast('Registro excluído', true);
+    });
+
+    // Refresh button (re-render)
+    document.getElementById('btnRefresh').addEventListener('click', render);
+
+    // initial render
+    render();
+
+    // Expose for debugging (optional)
+    window.__fleet = { data, render, generateCode };
+  })();
+  </script>
+</body>
+</html>

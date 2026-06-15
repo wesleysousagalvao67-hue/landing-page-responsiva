@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gestão de Safras</title>
+
+  <!-- Ícones -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <style>
+
+    /* ====== 🔥 MENSAGENS ====== */
+    .msg-box {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 15px 25px;
+  color: white;
+  border-radius: 8px;
+  font-size: 1.1rem;
+  font-weight: bold;
+  z-index: 99999;
+  display: none;
+  opacity: 0;
+  transition: opacity .3s, transform .3s;
+}
+
+
+    .msg-sucesso { background: #16a34a; } /* verde */
+    .msg-editar { background: #1d4ed8; }  /* azul forte */
+    .msg-excluir { background: #dc2626; } /* vermelho */
+    .msg-atualizado { background: #6366f1; } /* roxo */
+
+    /* ===== CONTEÚDO ===== */
+    main {
+      padding: 100px 20px;
+      background-color: #f3f4f6;
+      min-height: 100vh;
+    }
+
+    .page-title {
+      font-size: 1.25rem;
+      font-weight: bold;
+      color: #2f4f2f;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    button {
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease-in-out;
+      font-size: 0.95rem;
+    }
+
+    .btn-novo { background-color: #16a34a; color: white; }
+    .btn-recarregar { background-color: #e5e7eb; color: #374151; }
+    .btn-recarregar:hover { background-color: #d1d5db; }
+
+    /* 🟢 BOTÃO EXCLUIR PADRONIZADO */
+    .btn-excluir {
+      background-color: #dc2626;
+      color: white;
+    }
+
+    .btn-excluir:hover:not(:disabled) {
+      background-color: #b91c1c;
+    }
+
+    .btn-excluir:disabled {
+      background-color: #e5e7eb !important;
+      color: #374151 !important;
+      cursor: not-allowed;
+      opacity: 1 !important;
+    }
+
+    /* ===== TABELA ===== */
+    .table-container {
+      background-color: white;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      overflow: hidden;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.95rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    th {
+      background-color: #f9fafb;
+      font-weight: 600;
+      color: #374151;
+    }
+
+    tr:hover td { background-color: #f9f9f9; }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid #d1d5db;
+      border-radius: 5px;
+      background-color: #f9fafb;
+      font-size: 0.9rem;
+    }
+
+    /* ===== FORMULÁRIO ===== */
+    .form-container {
+      display: none;
+      background-color: white;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      padding: 20px;
+    }
+
+    .form-buttons {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .btn-salvar { background-color: #16a34a; color: white; }
+    .btn-salvar:hover { background-color: #15803d; }
+    .btn-cancelar { background-color: #d1d5db; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px 25px;
+    }
+
+    label {
+      font-weight: 600;
+      color: #374151;
+      font-size: 0.9rem;
+      display: block;
+      margin-bottom: 5px;
+    }
+
+    .form-grid input {
+      width: 100%;
+      padding: 8px;
+      border-radius: 6px;
+      border: 1px solid #d1d5db;
+      background-color: #e9ecef;
+    }
+
+    .form-ativo {
+      grid-column: span 2;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* === MODAL DE EXCLUSÃO === */
+    #modalExcluir {
+      display:none;
+      position:fixed;
+      top:0; left:0; width:100%; height:100%;
+      background:rgba(0,0,0,0.4);
+      justify-content:center;
+      align-items:center;
+      z-index:9999;
+    }
+
+    #modalExcluir .box {
+      background:white;
+      padding:25px;
+      border-radius:8px;
+      width:350px;
+      text-align:center;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 🔥 MENSAGENS -->
+  <div id="mensagem" class="msg-box"></div>
+
+  <div id="header"></div>
+
+  <main>
+    <div class="page-title"><i class="fas fa-wheat-awn"></i> Safra</div>
+
+    <div class="action-buttons" id="tabelaButtons">
+      <button class="btn-novo" id="btnNovo"><i class="fas fa-plus"></i> Novo</button>
+      <button class="btn-recarregar" onclick="mostrarMensagem('Página recarregada', 'msg-atualizado'); setTimeout(()=>location.reload(),600)">
+        <i class="fas fa-rotate-right"></i> Recarregar
+      </button>
+
+      <button class="btn-excluir" id="btnExcluirVarios" disabled>
+        <i class="fas fa-trash"></i> Excluir Selecionados
+      </button>
+    </div>
+
+    <!-- TABELA -->
+    <div class="table-container" id="safraTabela">
+      <table>
+        <thead>
+          <tr>
+            <th><input type="checkbox" id="selecionarTodos" onclick="event.stopPropagation()"></th>
+            <th>Código<br><input type="text" placeholder="Filtrar..."></th>
+            <th>Descrição<br><input type="text" placeholder="Filtrar..."></th>
+            <th>Ativo<br><input type="text" placeholder="Filtrar..."></th>
+          </tr>
+        </thead>
+        <tbody id="safraList"></tbody>
+      </table>
+    </div>
+
+    <!-- FORM -->
+    <div class="form-container" id="safraForm">
+      <div class="form-buttons">
+        <button class="btn-salvar" id="btnSalvar"><i class="fas fa-check"></i> Salvar</button>
+        <button class="btn-cancelar" id="btnCancelar"><i class="fas fa-rotate-left"></i> Cancelar / Ver lista</button>
+        <button class="btn-excluir" id="btnExcluir"><i class="fas fa-trash"></i> Excluir</button>
+      </div>
+
+      <form id="formDados" class="form-grid">
+        <div><label>Código</label><input type="text" id="codigo" readonly></div>
+        <div><label>Descrição</label><input type="text" id="descricao"></div>
+        <div class="form-ativo">
+          <input type="checkbox" id="ativo" checked><label for="ativo">Ativo</label>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <!-- 🔥 MODAL DE CONFIRMAÇÃO -->
+  <div id="modalExcluir">
+    <div class="box">
+      <h3 style="margin-bottom:15px; font-size:18px; font-weight:bold;">Confirmar Exclusão</h3>
+      <p id="mensagemExclusao" style="margin-bottom:20px; font-size:15px;"></p>
+
+      <button id="confirmarExcluir" style="background:#dc2626; color:white; padding:8px 14px; border:none; border-radius:5px; margin-right:10px;">Excluir</button>
+      <button id="cancelarExcluir" style="background:#d1d5db; padding:8px 14px; border:none; border-radius:5px;">Cancelar</button>
+    </div>
+  </div>
+
+<script>
+
+fetch("header.html")
+  .then(response => response.text())
+  .then(data => document.getElementById("header").innerHTML = data);
+
+
+// ===========================
+//    🔥 FUNÇÃO DE MENSAGENS
+// ===========================
+function mostrarMensagem(texto, classe) {
+  const msg = document.getElementById("mensagem");
+  msg.className = "msg-box " + classe;
+  msg.textContent = texto;
+  msg.style.display = "block";
+
+  setTimeout(() => msg.style.opacity = 1, 50);
+
+  setTimeout(() => {
+    msg.style.opacity = 0;
+    setTimeout(() => msg.style.display = "none", 300);
+  }, 2500);
+}
+
+
+
+const tabela = document.getElementById("safraTabela");
+const form = document.getElementById("safraForm");
+const btnNovo = document.getElementById("btnNovo");
+const btnCancelar = document.getElementById("btnCancelar");
+const btnSalvar = document.getElementById("btnSalvar");
+const btnExcluir = document.getElementById("btnExcluir");
+const btnExcluirVarios = document.getElementById("btnExcluirVarios");
+const lista = document.getElementById("safraList");
+
+const modalExcluir = document.getElementById("modalExcluir");
+const mensagemExclusao = document.getElementById("mensagemExclusao");
+const confirmarExcluir = document.getElementById("confirmarExcluir");
+const cancelarExcluir = document.getElementById("cancelarExcluir");
+
+let linhaEditando = null;
+let modoExclusao = null; // unico ou multiplo
+let itensSelecionados = [];
+
+
+// carregar safras do localStorage ao abrir
+function carregarSafras() {
+  const dados = JSON.parse(localStorage.getItem("safras")) || [];
+  lista.innerHTML = "";
+
+  dados.forEach(safra => {
+    const row = lista.insertRow();
+    row.innerHTML = `
+      <td><input type="checkbox" class="selecionar" onclick="event.stopPropagation()"></td>
+      <td>${safra.codigo}</td>
+      <td>${safra.descricao}</td>
+      <td>${safra.ativo}</td>
+    `;
+  });
+
+  atualizarBotaoExcluir();
+}
+
+
+// salvar no localStorage
+function salvarLocalStorage() {
+  const rows = [...lista.querySelectorAll("tr")].map(r => ({
+    codigo: r.cells[1].textContent,
+    descricao: r.cells[2].textContent,
+    ativo: r.cells[3].textContent
+  }));
+
+  localStorage.setItem("safras", JSON.stringify(rows));
+}
+
+
+// gerar código automático
+function gerarProximoCodigo() {
+  const dados = JSON.parse(localStorage.getItem("safras")) || [];
+  if (dados.length === 0) return "0001";
+  const ultimo = Math.max(...dados.map(d => parseInt(d.codigo)));
+  return String(ultimo + 1).padStart(4, "0");
+}
+
+
+
+// novo registro
+btnNovo.onclick = () => {
+  tabela.style.display = "none";
+  document.getElementById("tabelaButtons").style.display = "none";
+  form.style.display = "block";
+
+  linhaEditando = null;
+  document.getElementById("formDados").reset();
+  document.getElementById("codigo").value = gerarProximoCodigo();
+};
+
+
+
+// cancelar
+btnCancelar.onclick = () => {
+  form.style.display = "none";
+  tabela.style.display = "block";
+  document.getElementById("tabelaButtons").style.display = "flex";
+};
+
+
+
+// salvar
+btnSalvar.onclick = () => {
+  const codigo = document.getElementById("codigo").value;
+  const descricao = document.getElementById("descricao").value;
+  const ativo = document.getElementById("ativo").checked ? "Sim" : "Não";
+
+  if (linhaEditando) {
+    linhaEditando.cells[2].textContent = descricao;
+    linhaEditando.cells[3].textContent = ativo;
+
+    mostrarMensagem("Safra atualizada", "msg-editar");
+
+  } else {
+    const row = lista.insertRow();
+    row.innerHTML = `
+      <td><input type="checkbox" class="selecionar" onclick="event.stopPropagation()"></td>
+      <td>${codigo}</td>
+      <td>${descricao}</td>
+      <td>${ativo}</td>
+    `;
+
+    mostrarMensagem("Safra adicionada com sucesso", "msg-sucesso");
+  }
+
+  salvarLocalStorage();
+  btnCancelar.click();
+  atualizarBotaoExcluir();
+};
+
+
+
+// abrir edição ao clicar na linha
+function abrirEditar(row) {
+  linhaEditando = row;
+
+  tabela.style.display = "none";
+  document.getElementById("tabelaButtons").style.display = "none";
+  form.style.display = "block";
+
+  document.getElementById("codigo").value = row.cells[1].textContent;
+  document.getElementById("descricao").value = row.cells[2].textContent;
+  document.getElementById("ativo").checked = row.cells[3].textContent === "Sim";
+}
+
+
+
+// ================================
+//        🔥 EXCLUSÃO COM MODAL
+// ================================
+
+// excluir único
+btnExcluir.onclick = () => {
+  if (!linhaEditando) return;
+
+  modoExclusao = "unico";
+  mensagemExclusao.textContent = "Tem certeza que deseja excluir esta safra?";
+  modalExcluir.style.display = "flex";
+};
+
+
+// excluir múltiplos
+btnExcluirVarios.onclick = () => {
+  const selecionados = [...document.querySelectorAll(".selecionar:checked")];
+  if (selecionados.length === 0) return;
+
+  modoExclusao = "multiplo";
+  itensSelecionados = selecionados;
+  mensagemExclusao.textContent = `Excluir ${selecionados.length} registros selecionados?`;
+  modalExcluir.style.display = "flex";
+};
+
+
+// confirmar exclusão
+confirmarExcluir.onclick = () => {
+  if (modoExclusao === "unico" && linhaEditando) {
+    linhaEditando.remove();
+    mostrarMensagem("Registro excluído", "msg-excluir");
+  }
+
+  if (modoExclusao === "multiplo") {
+    itensSelecionados.forEach(chk => chk.closest("tr").remove());
+    mostrarMensagem("Registros excluídos", "msg-excluir");
+  }
+
+  salvarLocalStorage();
+  atualizarBotaoExcluir();
+  modalExcluir.style.display = "none";
+  btnCancelar.click();
+};
+
+
+// cancelar modal
+cancelarExcluir.onclick = () => {
+  modalExcluir.style.display = "none";
+}
+
+
+
+// habilitar botão excluir múltiplos
+function atualizarBotaoExcluir() {
+  const selecionados = document.querySelectorAll(".selecionar:checked").length;
+  btnExcluirVarios.disabled = selecionados === 0;
+}
+
+
+
+// selecionar todos
+document.getElementById("selecionarTodos").onclick = (e) => {
+  e.stopPropagation();
+  document.querySelectorAll(".selecionar").forEach(chk => chk.checked = e.target.checked);
+  atualizarBotaoExcluir();
+};
+
+
+
+// checkbox individuais
+lista.addEventListener("change", e => {
+  if (e.target.classList.contains("selecionar")) {
+    atualizarBotaoExcluir();
+  }
+});
+
+
+
+// clique em linha → editar, ignora checkbox
+lista.addEventListener("click", (e) => {
+  const alvo = e.target;
+  if (alvo.tagName === "INPUT") return;
+  abrirEditar(alvo.closest("tr"));
+});
+
+
+
+// 🔍 FILTRO AUTOMÁTICO (IGNORA COLUNA DE CHECKBOX)
+document.querySelectorAll("thead input").forEach((input, index) => {
+  if (index === 0) return; 
+
+  input.addEventListener("input", () => {
+    const filtro = input.value.toLowerCase();
+
+    [...lista.querySelectorAll("tr")].forEach(row => {
+      const texto = row.cells[index].textContent.toLowerCase();
+      row.style.display = texto.includes(filtro) ? "" : "none";
+    });
+  });
+});
+
+
+// inicia
+carregarSafras();
+
+</script>
+
+</body>
+</html>

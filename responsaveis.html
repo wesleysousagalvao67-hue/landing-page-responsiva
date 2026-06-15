@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Funcionário / Operador</title>
+
+  <!-- Ícones -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <style>
+
+    main {
+      padding: 100px 20px;
+      background-color: #f3f4f6;
+      min-height: 100vh;
+    }
+
+    .page-title {
+      font-size: 1.25rem;
+      font-weight: bold;
+      color: #1f2937;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    button {
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease-in-out;
+      font-size: 0.95rem;
+    }
+
+    .btn-novo { background-color: #16a34a; color: white; }
+    .btn-recarregar { background-color: #e5e7eb; color: #374151; }
+    .btn-recarregar:hover { background-color: #d1d5db; }
+
+    .btn-excluir-mult {
+      background-color: #dc2626;
+      color: white;
+    }
+
+    .btn-excluir-mult:disabled {
+      background-color: #f0f0f0;
+      color: #9f9f9f;
+      cursor: not-allowed;
+    }
+
+    /* ===== TABELA ===== */
+    .table-container {
+      background-color: white;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      overflow: hidden;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.95rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    th {
+      background-color: #f9fafb;
+      font-weight: 600;
+      color: #374151;
+    }
+
+    tr:hover td {
+      background-color: #f9f9f9;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid #d1d5db;
+      border-radius: 5px;
+      background-color: #f9fafb;
+      font-size: 0.9rem;
+    }
+
+    /* ===== FORMULÁRIO ===== */
+    .form-container {
+      display: none;
+      background-color: white;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      padding: 20px;
+    }
+
+    .form-buttons {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .btn-salvar {
+      background-color: #16a34a;
+      color: white;
+    }
+
+    .btn-excluir {
+      background-color: #dc2626;
+      color: white;
+    }
+
+    .btn-cancelar {
+      background-color: #d1d5db;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px 25px;
+    }
+
+    label {
+      font-weight: 600;
+      color: #374151;
+      font-size: 0.9rem;
+      display: block;
+      margin-bottom: 5px;
+    }
+
+    .form-grid input {
+      width: 100%;
+      padding: 8px;
+      border-radius: 6px;
+      border: 1px solid #d1d5db;
+      background-color: #e9ecef;
+    }
+
+    /* Toast */
+    .toast {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background-color: #16a34a;
+  color: white;
+  padding: 12px 25px;
+  border-radius: 10px;
+  font-weight: 500;
+  opacity: 0;
+  transition: opacity 0.3s;
+  font-size: 1rem;
+  z-index: 99999;
+}
+
+
+    .toast.show { opacity: 1; }
+
+    /* ========== MODAL ========== */
+    .modal-bg {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.55);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 9999;
+    }
+
+    .modal-card {
+      background: #fff;
+      padding: 25px;
+      border-radius: 10px;
+      width: 350px;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    }
+
+    .modal-card h3 {
+      margin-bottom: 10px;
+      font-size: 1.2rem;
+      font-weight: bold;
+    }
+
+    .modal-actions {
+      margin-top: 20px;
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .modal-actions button {
+      padding: 8px 16px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+    }
+
+    .btn-excluir { background: #dc2626; color: white; }
+    .btn-cancelar { background: #d1d5db; }
+
+    .toast-success {
+  background-color: #16a34a; /* verde */
+}
+
+.toast-error {
+  background-color: #dc2626; /* vermelho */
+}
+
+
+
+
+  </style>
+</head>
+<body>
+
+  <div id="header-container"></div>
+
+  <main>
+
+    <div class="page-title"><i class="fas fa-user-tie"></i> Funcionário / Operador</div>
+
+    <div class="action-buttons" id="tabelaButtons">
+      <button class="btn-novo" id="btnNovo"><i class="fas fa-plus"></i> Novo</button>
+      <button class="btn-excluir-mult" id="btnExcluirSelecionados" disabled><i class="fas fa-trash"></i> Excluir selecionados</button>
+      <button class="btn-recarregar" onclick="window.location.reload()"><i class="fas fa-rotate-right"></i> Recarregar</button>
+    </div>
+
+    <!-- ===== TABELA ===== -->
+    <div class="table-container" id="funcTabela">
+      <table>
+        <thead>
+          <tr>
+            <th><input type="checkbox" id="checkAll"></th>
+            <th>Código<br><input type="text" placeholder="Filtrar..."></th>
+            <th>Nome<br><input type="text" placeholder="Filtrar..."></th>
+            <th>Função<br><input type="text" placeholder="Filtrar..."></th>
+            <th>Telefone<br><input type="text" placeholder="Filtrar..."></th>
+            <th>E-mail<br><input type="text" placeholder="Filtrar..."></th>
+          </tr>
+        </thead>
+        <tbody id="funcList"></tbody>
+      </table>
+    </div>
+
+    <!-- ===== FORMULÁRIO ===== -->
+    <div class="form-container" id="funcForm">
+      <div class="form-buttons">
+        <button class="btn-salvar" id="btnSalvar"><i class="fas fa-check"></i> Salvar</button>
+        <button class="btn-excluir" id="btnExcluir"><i class="fas fa-trash"></i> Excluir</button>
+        <button class="btn-cancelar" id="btnCancelar"><i class="fas fa-rotate-left"></i> Cancelar</button>
+      </div>
+
+      <form id="formDados" class="form-grid" onsubmit="return false;">
+        <div><label>Código</label><input type="text" id="codigo" readonly autocomplete="off"></div>
+        <div><label>Nome</label><input type="text" id="nome"></div>
+        <div><label>Função</label><input type="text" id="funcao"></div>
+        <div><label>Telefone</label><input type="text" id="telefone"></div>
+        <div><label>E-mail</label><input type="text" id="email"></div>
+      </form>
+    </div>
+
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <!-- ========== MODAL HTML ========== -->
+  <div class="modal-bg" id="modalConfirm">
+    <div class="modal-card">
+      <h3 id="modalTitle">Confirmar Ação</h3>
+      <p id="modalMessage">Tem certeza?</p>
+
+      <div class="modal-actions">
+        <button class="btn-excluir" id="modalConfirmBtn">Excluir</button>
+        <button class="btn-cancelar" id="modalCancelBtn">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+
+fetch("header.html")
+  .then(resp => resp.text())
+  .then(data => { document.getElementById("header-container").innerHTML = data; });
+
+/* ============================================
+   MODAL REUTILIZÁVEL
+============================================ */
+const modalBg = document.getElementById("modalConfirm");
+const modalTitle = document.getElementById("modalTitle");
+const modalMessage = document.getElementById("modalMessage");
+const modalConfirmBtn = document.getElementById("modalConfirmBtn");
+const modalCancelBtn = document.getElementById("modalCancelBtn");
+
+let callbackOnConfirm = null;
+
+function abrirModal({ title, message, onConfirm }) {
+  modalTitle.textContent = title;
+  modalMessage.textContent = message;
+
+  callbackOnConfirm = onConfirm;
+
+  modalBg.style.display = "flex";
+}
+
+function fecharModal() {
+  modalBg.style.display = "none";
+  callbackOnConfirm = null;
+}
+
+modalCancelBtn.onclick = fecharModal;
+
+modalConfirmBtn.onclick = () => {
+  if (typeof callbackOnConfirm === "function") callbackOnConfirm();
+  fecharModal();
+};
+
+/* ============================================
+   LOCAL STORAGE
+============================================ */
+
+function salvarLocalStorage() {
+  const dados = [];
+  document.querySelectorAll("#funcList tr").forEach(row => {
+    const c = row.cells;
+    dados.push({
+      codigo: c[1].textContent,
+      nome: c[2].textContent,
+      funcao: c[3].textContent,
+      telefone: c[4].textContent,
+      email: c[5].textContent
+    });
+  });
+  localStorage.setItem("funcionarios", JSON.stringify(dados));
+}
+
+function carregarLocalStorage() {
+  const dados = JSON.parse(localStorage.getItem("funcionarios") || "[]");
+  dados.forEach(addRow);
+}
+
+/* ============================================
+   ADICIONAR LINHA NA TABELA
+============================================ */
+
+function addRow(obj) {
+  const lista = document.getElementById("funcList");
+  const row = lista.insertRow();
+
+  row.innerHTML = `
+    <td><input type="checkbox" class="chkItem"></td>
+    <td>${obj.codigo}</td>
+    <td>${obj.nome}</td>
+    <td>${obj.funcao}</td>
+    <td>${obj.telefone}</td>
+    <td>${obj.email}</td>
+  `;
+
+  row.onclick = (e) => {
+    if (e.target.tagName !== "INPUT") editarFuncionario(row);
+  };
+
+  row.querySelector(".chkItem").addEventListener("change", updateExcluirSelecionadosState);
+}
+
+/* ============================================
+   VARIÁVEIS
+============================================ */
+
+const tabela = document.getElementById("funcTabela");
+const form = document.getElementById("funcForm");
+const btnNovo = document.getElementById("btnNovo");
+const btnCancelar = document.getElementById("btnCancelar");
+const btnSalvar = document.getElementById("btnSalvar");
+const btnExcluir = document.getElementById("btnExcluir");
+const btnExcluirSelecionados = document.getElementById("btnExcluirSelecionados");
+const checkAll = document.getElementById("checkAll");
+
+let linhaEditando = null;
+
+/* ============================================
+   EVENTOS
+============================================ */
+
+btnNovo.onclick = () => {
+  tabela.style.display = "none";
+  document.getElementById("tabelaButtons").style.display = "none";
+  form.style.display = "block";
+
+  document.getElementById("formDados").reset();
+  linhaEditando = null;
+
+  document.getElementById("codigo").value = gerarNovoCodigoRetorna();
+};
+
+btnCancelar.onclick = () => {
+  tabela.style.display = "block";
+  document.getElementById("tabelaButtons").style.display = "flex";
+  form.style.display = "none";
+};
+
+btnSalvar.onclick = () => {
+  const codigoAtual = linhaEditando ? codigo.value : gerarNovoCodigoRetorna();
+
+  const dados = {
+    codigo: codigoAtual,
+    nome: nome.value,
+    funcao: funcao.value,
+    telefone: telefone.value,
+    email: email.value
+  };
+
+  if (!dados.nome) return mostrarToast("Preencha o nome!");
+
+  if (linhaEditando) {
+    linhaEditando.cells[1].textContent = dados.codigo;
+    linhaEditando.cells[2].textContent = dados.nome;
+    linhaEditando.cells[3].textContent = dados.funcao;
+    linhaEditando.cells[4].textContent = dados.telefone;
+    linhaEditando.cells[5].textContent = dados.email;
+    mostrarToast("Funcionário atualizado!", "success");
+  } else {
+    addRow(dados);
+    localStorage.setItem("ultimoCodigo", dados.codigo);
+    mostrarToast("Funcionário adicionado!", "success");
+  }
+
+  salvarLocalStorage();
+  btnCancelar.click();
+};
+
+/* ============================================
+   EXCLUIR INDIVIDUAL — AGORA VIA MODAL
+============================================ */
+
+btnExcluir.onclick = () => {
+  if (!linhaEditando) return;
+
+  abrirModal({
+    title: "Excluir Funcionário",
+    message: "Tem certeza que deseja excluir este funcionário?",
+    onConfirm: () => {
+      linhaEditando.remove();
+      salvarLocalStorage();
+      mostrarToast("Funcionário excluído!", "error");
+      btnCancelar.click();
+    }
+  });
+};
+
+/* ============================================
+   EXCLUIR SELECIONADOS VIA MODAL
+============================================ */
+
+function updateExcluirSelecionadosState() {
+  const algum = document.querySelectorAll(".chkItem:checked").length > 0;
+  btnExcluirSelecionados.disabled = !algum;
+}
+
+checkAll.onchange = () => {
+  document.querySelectorAll(".chkItem").forEach(cb => cb.checked = checkAll.checked);
+  updateExcluirSelecionadosState();
+};
+
+btnExcluirSelecionados.onclick = () => {
+  const selecionados = [...document.querySelectorAll(".chkItem:checked")];
+
+  if (!selecionados.length) return;
+
+  abrirModal({
+    title: "Excluir Selecionados",
+    message: `Deseja excluir ${selecionados.length} funcionário(s)?`,
+    onConfirm: () => {
+      selecionados.forEach(cb => cb.closest("tr").remove());
+
+      checkAll.checked = false;
+      salvarLocalStorage();
+      updateExcluirSelecionadosState();
+
+      if (document.querySelectorAll("#funcList tr").length === 0)
+        localStorage.setItem("ultimoCodigo", "0000");
+
+      mostrarToast("Funcionário excluído!", "error");
+    }
+  });
+};
+
+/* ============================================
+   EDITAR
+============================================ */
+
+function editarFuncionario(row) {
+  linhaEditando = row;
+
+  tabela.style.display = "none";
+  document.getElementById("tabelaButtons").style.display = "none";
+  form.style.display = "block";
+
+  codigo.value = row.cells[1].textContent;
+  nome.value = row.cells[2].textContent;
+  funcao.value = row.cells[3].textContent;
+  telefone.value = row.cells[4].textContent;
+  email.value = row.cells[5].textContent;
+}
+
+/* ============================================
+   TOAST
+============================================ */
+
+function mostrarToast(msg, tipo = "success") {
+  const toast = document.getElementById("toast");
+
+  toast.textContent = msg;
+
+  // Remove qualquer classe antiga
+  toast.classList.remove("toast-success", "toast-error");
+
+  // Adiciona a classe certa
+  toast.classList.add(tipo === "error" ? "toast-error" : "toast-success");
+
+  // Mostra o toast
+  toast.classList.add("show");
+
+  setTimeout(() => toast.classList.remove("show"), 2500);
+}
+
+
+/* ============================================
+   CÓDIGO AUTOMÁTICO
+============================================ */
+
+function gerarNovoCodigoRetorna() {
+  let codigoAtual = localStorage.getItem("ultimoCodigo") || "0000";
+  let numero = parseInt(codigoAtual, 10) || 0;
+  numero++;
+  return String(numero).padStart(4, "0");
+}
+
+function atualizarUltimoCodigo() {
+  const rows = document.querySelectorAll("#funcList tr");
+  if (!rows.length) return;
+
+  let maior = 0;
+
+  rows.forEach(row => {
+    const cod = parseInt(row.cells[1].textContent, 10);
+    if (cod > maior) maior = cod;
+  });
+
+  localStorage.setItem("ultimoCodigo", String(maior).padStart(4, "0"));
+}
+
+window.onload = () => {
+  carregarLocalStorage();
+  atualizarUltimoCodigo();
+};
+
+  </script>
+
+</body>
+</html>

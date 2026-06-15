@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Abastecimentos</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <style>
+    body {
+      font-family: "Segoe UI", sans-serif;
+      background-color: #f3f4f6;
+      margin: 0;
+      padding: 0;
+    }
+
+    main { padding: 100px 20px; min-height: 100vh; }
+
+    .page-title {
+      font-size: 1.25rem;
+      font-weight: bold;
+      color: #2f4f2f;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    button {
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: 0.2s;
+      font-size: 0.95rem;
+    }
+
+    .btn-novo, .btn-salvar { background-color: #16a34a; color: white; }
+    .btn-cancelar { background-color: #d1d5db; color: #374151; }
+    .btn-excluir { background-color: #dc2626; color: white; display: none; }
+
+    .btn-recarregar, .btn-relatorios {
+      background-color: #e5e7eb; color: #374151;
+    }
+
+    .filter-group {
+      display: flex;
+      gap: 15px;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .table-container {
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      overflow: hidden;
+    }
+
+    table { width: 100%; border-collapse: collapse; }
+    th, td {
+      text-align: left;
+      padding: 10px;
+      border-bottom: 1px solid #e5e7eb;
+      white-space: nowrap;
+    }
+    th { background-color: #f9fafb; font-weight: 600; color: #374151; }
+    tr:hover td { background-color: #f3f4f3; }
+
+    input[type="text"], input[type="number"], input[type="date"], select {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid #d1d5db;
+      border-radius: 5px;
+      background: #f9fafb;
+      font-size: 0.9rem;
+    }
+
+    .form-container {
+      display: none;
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      padding: 20px;
+    }
+
+    .form-buttons { display: flex; gap: 10px; margin-bottom: 20px; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2,1fr);
+      gap: 15px 25px;
+    }
+
+    label {
+      font-weight: 600; color: #374151; font-size: 0.9rem;
+      margin-bottom: 5px; display: block;
+    }
+
+    /* Toast */
+    .toast {
+  visibility: hidden;
+  min-width: 260px;
+  background: #16a34a;
+  color: white;
+  text-align: center;
+  border-radius: 10px;
+  padding: 14px 20px;
+  position: fixed;
+  z-index: 2000;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) scale(0.7);
+  opacity: 0;
+  transition: 0.4s ease;
+}
+
+.toast.show {
+  visibility: visible;
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.toast.error {
+  background: #dc2626;
+}
+
+
+.btn-excluir-selecionados {
+  background-color: #d1d5db;
+  color: #6b7280;
+  cursor: not-allowed;
+}
+
+.btn-excluir-selecionados.ativo {
+  background-color: #dc2626 !important;
+  color: white !important;
+  cursor: pointer !important;
+}
+
+  </style>
+</head>
+<body>
+
+  <div id="header"></div>
+
+  <main>
+    <div class="page-title"><i class="fas fa-gas-pump"></i> Abastecimentos</div>
+
+    <div class="action-buttons" id="tabelaButtons">
+      <button class="btn-novo" id="btnNovo"><i class="fas fa-plus"></i> Novo</button>
+      <button class="btn-recarregar" onclick="window.location.reload()"><i class="fas fa-rotate-right"></i> Recarregar</button>
+      <button class="btn-excluir-selecionados" id="btnExcluirSelecionados" disabled><i class="fas fa-trash"></i> Excluir Selecionados</button>
+      <button class="btn-relatorios"><i class="fas fa-file-alt"></i> Relatórios</button>
+    </div>
+
+    <div class="table-container" id="tabelaAbast">
+      <table>
+        <thead>
+          <tr>
+            <th><input type="checkbox" id="checkTodos"></th>
+            <th>Número<br><input type="text" class="filtro"></th>
+            <th>Data<br><input type="text" class="filtro"></th>
+            <th>Local<br><input type="text" class="filtro"></th>
+            <th>Equipamento<br><input type="text" class="filtro"></th>
+            <th>Consumo<br><input type="text" class="filtro"></th>
+            <th>Litros<br><input type="text" class="filtro"></th>
+            <th>Valor Total<br><input type="text" class="filtro"></th>
+          </tr>
+        </thead>
+
+        <tbody id="listaAbast">
+          <!-- Dados de exemplo -->
+          <tr>
+            <td><input type="checkbox" class="checkLinha"></td>
+            <td>0001</td>
+            <td>2025-02-01</td>
+            <td>Fazenda Central</td>
+            <td>Trator JD 6125J</td>
+            <td>Diesel</td>
+            <td>120</td>
+            <td>840.00</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- FORMULÁRIO -->
+    <div class="form-container" id="formAbast">
+
+      <div class="form-buttons">
+        <button class="btn-salvar" id="btnSalvar"><i class="fas fa-check"></i> Salvar</button>
+        <button class="btn-excluir" id="btnExcluir"><i class="fas fa-trash"></i> Excluir</button>
+        <button class="btn-cancelar" id="btnCancelar"><i class="fas fa-rotate-left"></i> Cancelar</button>
+      </div>
+
+      <form id="formDados" class="form-grid">
+        
+        <div>
+          <label>Número</label>
+          <input type="text" id="numero" readonly>
+        </div>
+
+        <div>
+          <label>Ticket</label>
+          <input type="text" id="ticket">
+        </div>
+
+        <div>
+          <label>Data</label>
+          <input type="date" id="data">
+        </div>
+
+        <div>
+          <label>Local</label>
+          <input type="text" id="local">
+        </div>
+
+        <div>
+          <label>Frota / Equipamento</label>
+          <select id="equipamento">
+            <option>Trator JD 6125J</option>
+            <option>Caminhão Ford Cargo</option>
+            <option>Motoniveladora CAT</option>
+          </select>
+        </div>
+
+        <div>
+          <label>Consumo</label>
+          <select id="consumo">
+            <option>Diesel</option>
+            <option>Gasolina</option>
+            <option>Etanol</option>
+            <option>Arla</option>
+            <option>Outro</option>
+          </select>
+        </div>
+
+        <div>
+          <label>Leitura Inicial</label>
+          <input type="number" id="leitIni">
+        </div>
+
+        <div>
+          <label>Leitura Final</label>
+          <input type="number" id="leitFim">
+        </div>
+
+        <div>
+          <label>Horímetro</label>
+          <input type="number" id="horimetro">
+        </div>
+
+        <div>
+          <label>Litros</label>
+          <input type="number" id="litros" oninput="calcularTotal()">
+        </div>
+
+        <div>
+          <label>Galão</label>
+          <input type="number" id="galao">
+        </div>
+
+        <div>
+          <label>Valor Unitário</label>
+          <input type="number" id="valorUnit" step="0.01" oninput="calcularTotal()">
+        </div>
+
+        <div>
+          <label>Valor Total</label>
+          <input type="number" id="valorTotal" readonly>
+        </div>
+
+        <div>
+          <label>Centro de Custo</label>
+          <select id="custo">
+            <option>Administrativo</option>
+            <option>Operacional</option>
+            <option>Safra 2024/2025</option>
+            <option>Manutenção</option>
+          </select>
+        </div>
+
+      </form>
+    </div>
+  </main>
+
+  <!-- MODAL DE CONFIRMAÇÃO -->
+<div id="modalConfirm" style="
+  display: none;
+  position: fixed;
+  top:0; left:0; width:100%; height:100%;
+  background: rgba(0,0,0,0.4);
+  justify-content:center; align-items:center;
+  z-index: 2000;
+">
+  <div style="
+    background:white;
+    padding:20px;
+    border-radius:10px;
+    width:320px;
+    text-align:center;
+    box-shadow:0 2px 10px rgba(0,0,0,0.25);
+  ">
+      <h3 style="margin-bottom:10px; color:#374151;">Confirmar Exclusão</h3>
+      <p id="modalMsg" style="color:#6b7280; margin-bottom:20px;">
+        Deseja excluir este registro?
+      </p>
+
+      <button id="modalCancelar" style="
+        padding:8px 16px; border:none; border-radius:6px;
+        background:#d1d5db; color:#374151; margin-right:10px; cursor:pointer;
+      ">Cancelar</button>
+
+      <button id="modalConfirmar" style="
+        padding:8px 16px; border:none; border-radius:6px;
+        background:#dc2626; color:white; cursor:pointer;
+      ">Excluir</button>
+  </div>
+</div>
+
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+fetch("header.html")
+  .then(r => r.text())
+  .then(h => document.getElementById("header").innerHTML = h);
+
+const tabela = document.getElementById("tabelaAbast");
+const form = document.getElementById("formAbast");
+const btnNovo = document.getElementById("btnNovo");
+const btnCancelar = document.getElementById("btnCancelar");
+const btnSalvar = document.getElementById("btnSalvar");
+const btnExcluir = document.getElementById("btnExcluir");
+const btnExcluirSelecionados = document.getElementById("btnExcluirSelecionados");
+const lista = document.getElementById("listaAbast");
+const toast = document.getElementById("toast");
+let linhaEditando = null;
+
+// ============================
+// FUNÇÕES BÁSICAS
+// ============================
+function gerarNumero() {
+  const linhas = lista.querySelectorAll("tr").length + 1;
+  return String(linhas).padStart(4, "0");
+}
+
+function mostrarLista() {
+  form.style.display = "none";
+  tabela.style.display = "block";
+  document.getElementById("tabelaButtons").style.display = "flex";
+}
+
+function mostrarForm() {
+  tabela.style.display = "none";
+  document.getElementById("tabelaButtons").style.display = "none";
+  form.style.display = "block";
+}
+
+function limparFormulario() {
+  document.getElementById("formDados").reset();
+  valorTotal.value = "";
+}
+
+function calcularTotal() {
+  const litros = parseFloat(document.getElementById("litros").value) || 0;
+  const unit = parseFloat(document.getElementById("valorUnit").value) || 0;
+  document.getElementById("valorTotal").value = (litros * unit).toFixed(2);
+}
+
+function toastMsg(msg, tipo="ok") {
+  toast.textContent = msg;
+  toast.className = "toast show" + (tipo==="erro" ? " error" : "");
+  setTimeout(()=>toast.className="toast",3000);
+}
+
+// ============================
+// BOTÃO NOVO
+// ============================
+btnNovo.onclick = () => {
+  limparFormulario();
+  numero.value = gerarNumero();
+  mostrarForm();
+  btnExcluir.style.display = "none";
+  linhaEditando = null;
+};
+
+// ============================
+// BOTÃO CANCELAR
+// ============================
+btnCancelar.onclick = mostrarLista;
+
+// ============================
+// SALVAR
+// ============================
+btnSalvar.onclick = () => {
+  const dados = [
+    numero.value,
+    data.value,
+    local.value,
+    equipamento.value,
+    consumo.value,
+    litros.value,
+    valorTotal.value
+  ];
+
+  if (linhaEditando) {
+    dados.forEach((v,i)=> linhaEditando.cells[i+1].textContent = v);
+    toastMsg("Registro atualizado!");
+  } else {
+    const row = lista.insertRow();
+    row.innerHTML = `
+      <td><input type="checkbox" class="checkLinha"></td>
+      <td>${numero.value}</td>
+      <td>${data.value}</td>
+      <td>${local.value}</td>
+      <td>${equipamento.value}</td>
+      <td>${consumo.value}</td>
+      <td>${litros.value}</td>
+      <td>${valorTotal.value}</td>
+    `;
+    toastMsg("Registro adicionado!");
+  }
+
+  mostrarLista();
+};
+
+// ============================
+// EDITAR
+// ============================
+function editar(row) {
+  linhaEditando = row;
+  mostrarForm();
+  btnExcluir.style.display = "inline-block";
+
+  const cells = row.cells;
+
+  numero.value = cells[1].textContent;
+  data.value = cells[2].textContent;
+  local.value = cells[3].textContent;
+  equipamento.value = cells[4].textContent;
+  consumo.value = cells[5].textContent;
+  litros.value = cells[6].textContent;
+  valorTotal.value = cells[7].textContent;
+}
+
+// ============================
+// CLIQUE NA LINHA PARA EDITAR (IGNORA CHECKBOX)
+// ============================
+document.addEventListener("click", function(e) {
+  if (e.target.classList.contains("checkLinha")) return;
+
+  const row = e.target.closest("tr");
+  if (!row || row.parentElement.id !== "listaAbast") return;
+
+  editar(row);
+});
+
+// ============================
+// BOTÃO EXCLUIR (INDIVIDUAL)
+// ============================
+btnExcluir.onclick = () => {
+  if (!linhaEditando) return;
+
+  abrirModal("Deseja excluir este registro?", () => {
+    linhaEditando.remove();
+    toastMsg("Registro excluído!", "erro");
+    mostrarLista();
+  });
+};
+
+// ============================
+// ATUALIZAR BOTÃO EXCLUIR SELECIONADOS
+// ============================
+function atualizarBotaoExcluir() {
+  const qtd = document.querySelectorAll(".checkLinha:checked").length;
+  btnExcluirSelecionados.disabled = qtd === 0;
+  btnExcluirSelecionados.classList.toggle("ativo", qtd > 0);
+}
+
+// ============================
+// MARCAR TODOS
+// ============================
+document.getElementById("checkTodos").addEventListener("change", function () {
+  document.querySelectorAll(".checkLinha").forEach(ch => ch.checked = this.checked);
+  atualizarBotaoExcluir();
+});
+
+// ============================
+// MARCAR INDIVIDUAL
+// ============================
+document.addEventListener("change", function (e) {
+  if (e.target.classList.contains("checkLinha")) atualizarBotaoExcluir();
+});
+
+// ============================
+// EXCLUIR SELECIONADOS (COM MODAL)
+// ============================
+btnExcluirSelecionados.onclick = () => {
+  const selecionados = document.querySelectorAll(".checkLinha:checked");
+
+  if (selecionados.length === 0) return;
+
+  abrirModal(`Deseja excluir ${selecionados.length} registro(s)?`, () => {
+    selecionados.forEach(ch => ch.closest("tr").remove());
+    toastMsg("Registros excluídos!", "erro");
+    atualizarBotaoExcluir();
+  });
+};
+
+// ============================
+// MODAL
+// ============================
+const modal = document.getElementById("modalConfirm");
+const modalMsg = document.getElementById("modalMsg");
+const modalCancelar = document.getElementById("modalCancelar");
+const modalConfirmar = document.getElementById("modalConfirmar");
+
+let acaoConfirmada = null;
+
+function abrirModal(msg, callback) {
+  modalMsg.textContent = msg;
+  acaoConfirmada = callback;
+  modal.style.display = "flex";
+}
+
+modalCancelar.onclick = () => modal.style.display = "none";
+modalConfirmar.onclick = () => {
+  if (acaoConfirmada) acaoConfirmada();
+  modal.style.display = "none";
+};
+
+// =======================================
+// SALVAR TABELA NO LOCALSTORAGE
+// =======================================
+function salvarLocal() {
+  const dados = [];
+  lista.querySelectorAll("tr").forEach(tr => {
+    const c = tr.cells;
+    dados.push({
+      numero: c[1].textContent,
+      date: c[2].textContent,
+      local: c[3].textContent,
+      equip: c[4].textContent,
+      consumo: c[5].textContent,
+      litros: c[6].textContent,
+      total: c[7].textContent
+    });
+  });
+  localStorage.setItem("abastecimentos", JSON.stringify(dados));
+}
+
+// Salvar depois de:
+btnSalvar.onclick = () => {
+  const dados = [
+    numero.value, data.value, local.value, equipamento.value, consumo.value, litros.value, valorTotal.value
+  ];
+
+  if (linhaEditando) {
+    dados.forEach((v, i) => linhaEditando.cells[i+1].textContent = v);
+    toastMsg("Registro atualizado!");
+  } else {
+    const row = lista.insertRow();
+    row.innerHTML = `
+      <td><input type="checkbox" class="checkLinha"></td>
+      <td>${numero.value}</td>
+      <td>${data.value}</td>
+      <td>${local.value}</td>
+      <td>${equipamento.value}</td>
+      <td>${consumo.value}</td>
+      <td>${litros.value}</td>
+      <td>${valorTotal.value}</td>
+    `;
+    toastMsg("Registro adicionado!");
+  }
+
+  salvarLocal();  // <======== SALVAR
+  mostrarLista();
+};
+
+
+// Após excluir individual
+btnExcluir.onclick = () => {
+  if (!linhaEditando) return;
+
+  abrirModal("Deseja excluir este registro?", () => {
+    linhaEditando.remove();
+    toastMsg("Registro excluído!", "erro");
+    salvarLocal(); // <======== SALVAR
+    mostrarLista();
+  });
+};
+
+
+// Após excluir selecionados
+btnExcluirSelecionados.onclick = () => {
+  const selecionados = document.querySelectorAll(".checkLinha:checked");
+
+  if (selecionados.length === 0) return;
+
+  abrirModal(`Deseja excluir ${selecionados.length} registro(s)?`, () => {
+    selecionados.forEach(ch => ch.closest("tr").remove());
+    toastMsg("Registros excluídos!", "erro");
+    salvarLocal(); // <======== SALVAR
+    atualizarBotaoExcluir();
+  });
+};
+
+
+// =======================================
+// CARREGAR AO ABRIR A PÁGINA
+// =======================================
+window.onload = () => {
+  const dados = JSON.parse(localStorage.getItem("abastecimentos") || "[]");
+
+  lista.innerHTML = "";
+
+  dados.forEach(item => {
+    const row = lista.insertRow();
+    row.innerHTML = `
+      <td><input type="checkbox" class="checkLinha"></td>
+      <td>${item.numero}</td>
+      <td>${item.date}</td>
+      <td>${item.local}</td>
+      <td>${item.equip}</td>
+      <td>${item.consumo}</td>
+      <td>${item.litros}</td>
+      <td>${item.total}</td>
+    `;
+  });
+};
+
+
+</script>
+
+
+</body>
+</html>

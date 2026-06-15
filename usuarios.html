@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Usuários - Gestão</title>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+
+<style>
+  :root{
+    --green:#55795f;
+    --green-dark:#43634c;
+    --input-bg:#f6f7f8;
+    --card-bg:#ffffff;
+    --border:#dfe3e6;
+  }
+
+  /* Mensagens flutuantes */
+  .msg-box{
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background:#222;
+    padding:20px 35px;
+    border-radius:10px;
+    color:#fff;
+    opacity:0;
+    pointer-events:none;
+    transition:.3s ease;
+    font-size:18px;
+    z-index:9999;
+  }
+  .msg-box.ativo { opacity:1; pointer-events:auto; }
+  .msg-sucesso{ background:green; }
+  .msg-editar{ background:green; }
+  .msg-excluir{ background:red; }
+
+  main{ padding:128px 25px 50px; max-width:1350px; margin:0 auto; }
+  .topbar{ display:flex; justify-content:flex-start; align-items:center; gap:14px; margin-bottom:10px; flex-wrap:wrap; }
+  .title{ font-size:22px; color:var(--green); display:flex; align-items:center; gap:10px; font-weight:700; }
+
+  .btn{ padding:9px 16px; border-radius:8px; border:0; cursor:pointer; font-size:14px; font-weight:600; }
+  .btn-new{ background:var(--green); color:#fff; } .btn-new:hover{ background:var(--green-dark); }
+  .btn-cancel{ background:#e5e7eb; } .btn-cancel:hover{ background:#d8dbdf; }
+  .btn-del{ background:#d9534f; color:#fff; } .btn-del:hover{ background:#c0392b; }
+  .btn-muted { background: #e5e7eb; color: #000; border-radius: 10px; border: 1px solid #d3d5d9; }
+  .btn-muted:hover { background: #d8dbdf; }
+
+  .search{ padding:9px 12px; width:300px; border-radius:6px; border:1px solid #cfd5da; background:#fff; }
+
+  .card{ background:#fff; border-radius:10px; padding:15px; box-shadow:0 2px 6px rgba(0,0,0,0.06); margin-top:12px; }
+
+  table{ width:100%; border-collapse:collapse; }
+  thead th{ padding:12px; text-align:left; background:#f1f3f4; border-bottom:1px solid var(--border); font-weight:600; }
+  tbody td{ padding:12px; border-bottom:1px solid #f0f0f0; }
+  tbody tr:hover{ background:#f7faf7; cursor:pointer; }
+  .no-data{ padding:18px; text-align:center; color:#666; }
+
+  .col-filters{ display:grid; grid-template-columns:repeat(7, 1fr); gap:21px; margin-bottom:12px; }
+  .col-filters input{ padding:8px; border-radius:9px; border:1px solid #dedede; background:#f6f7f8; width:100%; margin-bottom: 12px; }
+  .col-check { width: 40px; text-align:center; }
+
+  .form-screen{ display:none; background:#fff; border-radius:10px; padding:25px; box-shadow:0 2px 6px rgba(0,0,0,0.06); margin-top:14px; }
+  .form-actions{ display:flex; gap:10px; margin-bottom:18px; }
+  .form-grid{ display:grid; grid-template-columns:1fr 1fr; gap:18px 50px; }
+  .form-row{ display:flex; flex-direction:column; gap:6px; }
+  label{ font-weight:600; color:#374151; }
+  input{ padding:12px; border-radius:8px; border:1px solid #d0d4d8; background:#f6f7f8; width:90%; }
+  .full-col{ grid-column:1 / -1; }
+  .checkbox-row{ display:flex; justify-content:space-between; align-items:center; padding-top:6px; }
+  .pwd-wrap{ position:relative; }
+  .pwd-wrap .eye{ position:absolute; right:12px; top:11px; background:transparent; border:0; cursor:pointer; }
+
+  @media (max-width:900px){
+    .form-grid{ grid-template-columns:1fr; }
+    .col-filters{ grid-template-columns:repeat(2, 1fr); }
+    .search{ width:100%; }
+  }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed; inset:0; background: rgba(0,0,0,0.5);
+    display: none; justify-content: center; align-items: center; z-index: 10000;
+  }
+  .modal-overlay.show { display:flex; }
+  .modal-card { width:380px; max-width:90%; background:#fff; padding:22px; border-radius:10px; box-shadow:0 10px 30px rgba(0,0,0,0.2); text-align:center; }
+  .modal-card h3 { margin-bottom:10px; font-size:1.2rem; }
+  .modal-card p { margin-bottom:18px; color:#374151; }
+  .modal-actions { display:flex; justify-content:center; gap:10px; }
+</style>
+</head>
+<body>
+
+<div id="header"></div>
+<div id="msgBox" class="msg-box"></div>
+
+<main>
+
+  <div class="topbar">
+    <div class="title"><i class="fas fa-user-friends"></i> Usuários</div>
+    <div class="controls">
+      <input id="searchGlobal" class="search" placeholder="🔍 Buscar nome, e-mail ou login...">
+      <button id="btnNovo" class="btn btn-new"><i class="fas fa-plus"></i> Novo</button>
+      <button id="btnExcluirFazenda" class="btn btn-del"><i class="fas fa-trash"></i> Excluir Usuários</button>
+      <button class="btn btn-muted" onclick="recarregarLista()"><i class="fa-solid fa-rotate-right"></i> Recarregar</button>
+    </div>
+  </div>
+
+  <div id="listCard" class="card">
+    <table>
+      <thead>
+        <tr>
+          <th class="col-check" style="text-align:center;"><input type="checkbox" id="checkAll" title="Selecionar todos"></th>
+          <th>Nome</th>
+          <th>Primeiro Nome</th>
+          <th>E-mail</th>
+          <th>Login</th>
+          <th>Telefone</th>
+          <th>Ativo</th>
+        </tr>
+        <tr class="filter-row">
+          <th></th>
+          <th><input id="fRazao" placeholder="Nome..."></th>
+          <th><input id="fPrimeiro" placeholder="Primeiro Nome..."></th>
+          <th><input id="fEmail" placeholder="E-mail..."></th>
+          <th><input id="fLogin" placeholder="Login..."></th>
+          <th><input id="fTel" placeholder="Telefone..."></th>
+          <th><input id="fAtivo" placeholder="Ativo (Sim/Não)..."></th>
+        </tr>
+      </thead>
+      <tbody id="usersTbody"></tbody>
+    </table>
+    <div id="noData" class="no-data" style="display:none;">Nenhum usuário encontrado.</div>
+  </div>
+
+  <div id="formCard" class="form-screen">
+    <div class="form-actions">
+      <button id="saveBtn" class="btn btn-new"><i class="fas fa-check"></i> Salvar</button>
+      <button id="cancelBtn" class="btn btn-cancel"><i class="fas fa-arrow-left"></i> Cancelar</button>
+      <button id="delBtn" class="btn btn-del" disabled><i class="fas fa-trash"></i> Excluir</button>
+    </div>
+    <form id="userForm" onsubmit="return false;">
+      <div class="form-grid">
+        <div class="form-row"><label>Nome Completo</label><input id="nomeCompleto"></div>
+        <div class="form-row"><label>Primeiro Nome</label><input id="primeiroNome"></div>
+        <div class="form-row"><label>E-mail</label><input id="email" type="email"></div>
+        <div class="form-row"><label>Telefone</label><input id="telefone"></div>
+        <div class="form-row"><label>WhatsApp</label><input id="whatsapp"></div>
+        <div class="form-row"><label>Login</label><input id="login"></div>
+        <div class="form-row"><label>Senha</label>
+          <div class="pwd-wrap">
+            <input id="senha" type="password">
+            <button id="toggleSenha" type="button" class="eye"><i class="fas fa-eye"></i></button>
+          </div>
+        </div>
+        <div class="form-row"><label>Confirmar Senha</label>
+          <div class="pwd-wrap">
+            <input id="confirmaSenha" type="password">
+            <button id="toggleConf" type="button" class="eye"><i class="fas fa-eye"></i></button>
+          </div>
+        </div>
+        
+        <div class="full-col checkbox-row">
+          <label><input type="checkbox" id="chkAtivo" checked> Ativo</label>
+          <label><input type="checkbox" id="chkPublico"> Público</label>
+        </div>
+      </div>
+    </form>
+  </div>
+
+</main>
+
+<!-- Modal de confirmação -->
+<div id="modalConfirm" class="modal-overlay" aria-hidden="true">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h3 id="modalTitle">Confirmar Ação</h3>
+    <p id="modalText">Tem certeza que deseja excluir?</p>
+    <div class="modal-actions">
+      <button id="modalConfirmBtn" class="btn btn-del">Excluir</button>
+      <button id="modalCancelBtn" class="btn btn-cancel">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+fetch("header.html").then(r=>r.text()).then(html=>{ document.getElementById("header").innerHTML=html; });
+
+// Mensagens
+function mostrarMensagem(texto, classe="msg-sucesso"){
+    const box = document.getElementById("msgBox");
+    box.className = "msg-box " + classe;
+    box.textContent = texto;
+    box.classList.add("ativo");
+    setTimeout(() => { box.classList.remove("ativo"); }, 2000);
+}
+
+// Elementos
+const usersTbody=document.getElementById("usersTbody");
+const noData=document.getElementById("noData");
+const listCard=document.getElementById("listCard");
+const formCard=document.getElementById("formCard");
+const btnNovo=document.getElementById("btnNovo");
+const btnExcluirFazenda=document.getElementById("btnExcluirFazenda");
+const saveBtn=document.getElementById("saveBtn");
+const cancelBtn=document.getElementById("cancelBtn");
+const delBtn=document.getElementById("delBtn");
+const searchGlobal=document.getElementById("searchGlobal");
+
+const nomeCompleto=document.getElementById("nomeCompleto");
+const primeiroNome=document.getElementById("primeiroNome");
+const email=document.getElementById("email");
+const telefone=document.getElementById("telefone");
+const whatsapp=document.getElementById("whatsapp");
+const login=document.getElementById("login");
+const senha=document.getElementById("senha");
+const confirmaSenha=document.getElementById("confirmaSenha");
+const chkAtivo=document.getElementById("chkAtivo");
+const chkPublico=document.getElementById("chkPublico");
+const toggleSenha=document.getElementById("toggleSenha");
+const toggleConf=document.getElementById("toggleConf");
+const checkAll=document.getElementById("checkAll");
+
+let usuarios=JSON.parse(localStorage.getItem("usuarios"))||[];
+let editingIndex=null;
+let selectedIndex=null;
+
+// Modal
+const modal = document.getElementById("modalConfirm");
+const modalText = document.getElementById("modalText");
+const modalConfirmBtn = document.getElementById("modalConfirmBtn");
+const modalCancelBtn = document.getElementById("modalCancelBtn");
+let deleteMode = null;
+let deleteIndices = [];
+
+function abrirModal(texto, modo="single", indices=[]){
+  modalText.textContent = texto;
+  deleteMode = modo;
+  deleteIndices = indices;
+  modal.classList.add("show");
+  modal.setAttribute("aria-hidden","false");
+}
+function fecharModal(){ modal.classList.remove("show"); modal.setAttribute("aria-hidden","true"); deleteMode=null; deleteIndices=[]; }
+modalCancelBtn.onclick = fecharModal;
+modalConfirmBtn.onclick = () => {
+  if(deleteMode==="single" && editingIndex!==null){
+    usuarios.splice(editingIndex,1);
+    localStorage.setItem("usuarios",JSON.stringify(usuarios));
+    renderTable(searchGlobal.value);
+    showList();
+    mostrarMensagem("Usuário excluído!", "msg-excluir");
+  }
+  else if(deleteMode==="multi" && deleteIndices.length){
+    deleteIndices.sort((a,b)=>b-a).forEach(i=>usuarios.splice(i,1));
+    localStorage.setItem("usuarios",JSON.stringify(usuarios));
+    renderTable(searchGlobal.value);
+    mostrarMensagem("Usuários excluídos!", "msg-excluir");
+    checkAll.checked=false;
+    toggleExcluirUsuariosBtn();
+  }
+  fecharModal();
+};
+document.addEventListener("keydown", e=>{ if(e.key==="Escape" && modal.classList.contains("show")) fecharModal(); });
+modal.addEventListener("click", e=>{ if(e.target===modal) fecharModal(); });
+
+// Render
+function renderTable(ftxt=""){
+  const f=ftxt.trim().toLowerCase();
+  usersTbody.innerHTML="";
+  const filtered = usuarios.filter(u=>!f|| (u.nomeCompleto||"").toLowerCase().includes(f) || (u.email||"").toLowerCase().includes(f) || (u.login||"").toLowerCase().includes(f) );
+  noData.style.display = filtered.length? "none":"block";
+  filtered.forEach(u=>{
+    const idx = usuarios.indexOf(u);
+    const tr=document.createElement("tr");
+    tr.innerHTML = `
+      <td style="text-align:center;"><input type="checkbox" class="checkItem" data-index="${idx}"></td>
+      <td>${u.nomeCompleto||""}</td>
+      <td>${u.primeiroNome||""}</td>
+      <td>${u.email||""}</td>
+      <td>${u.login||""}</td>
+      <td>${u.telefone||""}</td>
+      <td>${u.ativo?"Sim":"Não"}</td>
+    `;
+    const cb=tr.querySelector(".checkItem");
+    cb.onclick=(ev)=>{ ev.stopPropagation(); toggleExcluirUsuariosBtn(); if(!cb.checked) checkAll.checked=false; };
+    tr.onclick=()=>{ selectedIndex=idx; openEdit(idx); renderTable(searchGlobal.value); };
+    usersTbody.appendChild(tr);
+  });
+  checkAll.checked=false;
+  toggleExcluirUsuariosBtn();
+}
+
+// Funções utilitárias
+function showList(){ formCard.style.display="none"; listCard.style.display="block"; }
+function showForm(){ listCard.style.display="none"; formCard.style.display="block"; window.scrollTo({top:0,behavior:"smooth"}); }
+function clearForm(){ nomeCompleto.value=""; primeiroNome.value=""; email.value=""; telefone.value=""; whatsapp.value=""; login.value=""; senha.value=""; confirmaSenha.value=""; chkAtivo.checked=true; chkPublico.checked=false; }
+function openEdit(i){ editingIndex=i; const u=usuarios[i]; nomeCompleto.value=u.nomeCompleto||""; primeiroNome.value=u.primeiroNome||""; email.value=u.email||""; telefone.value=u.telefone||""; whatsapp.value=u.whatsapp||""; login.value=u.login||"";  chkAtivo.checked=!!u.ativo; chkPublico.checked=!!u.publico; delBtn.disabled=false; showForm(); }
+
+// Botões
+btnNovo.onclick=()=>{ editingIndex=null; clearForm(); delBtn.disabled=true; showForm(); }
+cancelBtn.onclick=showList;
+saveBtn.onclick=()=>{
+  if(!nomeCompleto.value.trim()||!primeiroNome.value.trim()||!email.value.trim()||!login.value.trim()){ mostrarMensagem("Preencha todos os campos obrigatórios!","msg-editar"); return; }
+  if(senha.value!==confirmaSenha.value){ mostrarMensagem("As senhas não conferem!","msg-editar"); return; }
+  const data={ nomeCompleto:nomeCompleto.value.trim(), primeiroNome:primeiroNome.value.trim(), email:email.value.trim(), telefone:telefone.value.trim(), whatsapp:whatsapp.value.trim(), login:login.value.trim(), ativo:chkAtivo.checked, publico:chkPublico.checked };
+  if(editingIndex!==null){ usuarios[editingIndex]=data; mostrarMensagem("Usuário atualizado com sucesso!","msg-editar"); }
+  else{ usuarios.push(data); mostrarMensagem("Usuário adicionado com sucesso!","msg-sucesso"); }
+  localStorage.setItem("usuarios",JSON.stringify(usuarios));
+  renderTable(searchGlobal.value);
+  showList();
+};
+
+// Excluir com modal
+delBtn.onclick=()=>{ if(editingIndex!==null) abrirModal("Deseja realmente excluir este usuário?", "single"); }
+btnExcluirFazenda.onclick=()=>{
+  const selecionados=[...document.querySelectorAll(".checkItem:checked")].map(cb=>Number(cb.dataset.index));
+  if(selecionados.length===0){ mostrarMensagem("Nenhum usuário selecionado!","msg-editar"); return; }
+  abrirModal(`Deseja excluir ${selecionados.length} usuário(s)?`, "multi", selecionados);
+};
+
+function toggleExcluirUsuariosBtn(){ const any=document.querySelectorAll(".checkItem:checked").length>0; btnExcluirFazenda.disabled=!any; btnExcluirFazenda.style.opacity=any?"1":"0.65"; }
+searchGlobal.oninput=()=>renderTable(searchGlobal.value||'');
+[toggleSenha,toggleConf].forEach((btn,i)=>btn.onclick=()=>{ const target=i===0?senha:confirmaSenha; target.type=target.type==="password"?"text":"password"; btn.innerHTML=`<i class="fas ${target.type==="password"?'fa-eye':'fa-eye-slash'}"></i>`; });
+renderTable();
+showList();
+checkAll.onclick=()=>{ document.querySelectorAll(".checkItem").forEach(cb=>cb.checked=checkAll.checked); toggleExcluirUsuariosBtn(); }
+
+function recarregarLista(){ mostrarMensagem("Lista atualizada!"); setTimeout(()=>location.reload(),700); }
+</script>
+
+</body>
+</html>

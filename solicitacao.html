@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Solicitação de Demandas Manejo</title>
+
+<style>
+
+/* ======== BASE ======== */
+body {
+    background: url("/mnt/data/ad780038-7c66-4b5d-b2be-c645a9d4e68f.png") no-repeat center center fixed;
+    background-size: cover;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-attachment: fixed;
+    font-family: "Arial", "Segoe UI", sans-serif;
+    color: #3a3a2e;
+    padding-top: 0px;
+}
+
+.container {
+    max-width: 1400px;
+    margin: 50px auto 0 auto;
+    padding: 25px;
+}
+
+/* ======== HEADER ======== */
+.header {
+    text-align: center;
+    margin-bottom: 35px;
+}
+
+.header img {
+    width: 75px;
+    opacity: 0.95;
+}
+
+h1 {
+    font-size: 26px;
+    font-weight: 700;
+    margin-top: 10px;
+    color: #2f5f3b;
+}
+
+/* ======== SECTIONS ======== */
+.section {
+    background: rgba(255, 255, 255, 0.8); /* transparente */
+    padding: 22px 26px;
+    border-radius: 14px;
+    margin-bottom: 25px;
+    border: 1px solid #ded7c9;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.06);
+}
+
+/* ======== SUBSECTION (CORREÇÃO) ======== */
+.subsection {
+    background: rgba(248, 251, 247, 0.8);
+    padding: 18px 22px;
+    border-radius: 12px;
+    border: 1px solid #cfe3c9;
+    margin-top: 20px;
+}
+
+/* ======== LABELS ======== */
+.label {
+    font-weight: 600;
+    margin-bottom: 6px;
+    display: block;
+    color: #2f5f3b;
+}
+
+/* ======== Inputs ======== */
+select, input[type="text"], input[type="date"] {
+    width: 30%;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: #f3f7f1;
+    border: 1px solid #c8d9c3;
+    font-size: 15px;
+    color: #3b4a33;
+    transition: 0.25s ease-in-out;
+}
+
+select:hover, input:hover {
+    background: #ffffff;
+    border-color: #8fb48f;
+}
+
+select:focus, input:focus {
+    background: #ffffff;
+    border-color: #3c7c45;
+    box-shadow: 0 0 5px #3c7c4550;
+    outline: none;
+}
+
+/* ======== Títulos ======== */
+.section h3, .subsection h3 {
+    font-size: 19px;
+    margin-bottom: 15px;
+    font-weight: 700;
+    color: #3c7c45;
+    
+}
+
+/* ======== GRID TABLONS ======== */
+.tablon-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 22px;
+}
+
+</style>
+</head>
+
+<body>
+
+ <div id="header-container"></div>
+
+    <div class="container">
+
+        <div class="header">
+            <img src="https://www.gdmseeds.com/wp-content/uploads/2025/06/evolvingagriculture-01-1.png" alt="Logo" />
+            <h1>SOLICITAÇÃO DE DEMANDAS MANEJO</h1>
+        </div>
+
+        <!-- TIPO -->
+        <div class="section">
+            <label class="label">Tipo de Atividade</label>
+            <select id="tipo">
+                <option>PREPARO DE ÁREA</option>
+                <option>SUPLEMENTAÇÃO DE LUZ</option>
+                <option>APLICAÇÃO DE HERBICIDA SELETIVO</option>
+                <option>APLICAÇÃO NO SULCO</option>
+                <option>MANUTENÇÃO DE ESTRUTURA</option>
+                <option>INSTALAÇÃO DE COBERTURA</option>
+                <option>PLANTAS DANINHAS</option>
+                <option>PRAGAS E DOENÇAS</option>
+                <option>IRRIGAÇÃO E DRENAGEM</option>
+                <option>NUTRIÇÃO DE PLANTAS</option>
+            </select>
+        </div>
+
+        <!-- EQUIPE -->
+        <div class="section">
+            <label class="label">Equipe Solicitante</label>
+            <select id="equipe">
+                <option value="">Selecione a equipe</option>
+                <option value="CRUZA">CRUZA</option>
+                <option value="AVANÇO">AVANÇO</option>
+                <option value="GALPÃO">GALPÃO</option>
+                <option value="INOVAÇÃO">INOVAÇÃO</option>
+            </select>
+        </div>
+
+        <!-- SOLICITANTE -->
+        <div class="section">
+            <label class="label">Nome do Solicitante</label>
+            <select id="solicitante">
+                <option value="">Selecione a equipe primeiro</option>
+            </select>
+        </div>
+
+        <!-- DATA -->
+        <div class="section">
+            <label class="label">Data Prevista</label>
+            <input type="date" id="dataPrevista" />
+        </div>
+
+        <!-- ENSAIO -->
+        <div class="section">
+            <label class="label">Ensaio</label>
+            <input type="text" placeholder="Digite o ensaio" />
+        </div>
+
+        <!-- LOCAL -->
+        <div class="section">
+            <label class="label">Local</label>
+            <select id="localSelect">
+                <option value="">Selecione</option>
+                <option>Campo</option>
+                <option>Telado</option>
+                <option>Pivô</option>
+            </select>
+        </div>
+
+        <!-- TABLONS -->
+        <div class="section" id="tablonsSection" style="display:none;">
+
+            <label class="label">Área</label>
+            <select id="area">
+                <option value="">Selecione</option>
+                <option>Área 01</option>
+                <option>Área 02</option>
+                <option>Área 03</option>
+            </select>
+
+            <br><br>
+            <h3>TIPOS DE TABLONS</h3>
+
+            <!-- TABLON 1 -->
+            <div class="subsection">
+                <h3>Tablon 1</h3>
+                <div class="tablon-grid">
+                    <div>
+                        <label class="label">Quantidade</label>
+                        <input type="text" class="onlyInt">
+                    </div>
+                    <div>
+                        <label class="label">Comprimento</label>
+                        <input type="text" class="onlyInt">
+                    </div>
+                    <div>
+                        <label class="label">Número de Linhas</label>
+                        <select>
+                            <option value="">Selecione</option>
+                            <option>12</option><option>14</option><option>16</option>
+                            <option>18</option><option>20</option><option>22</option>
+                            <option>23</option><option>24</option><option>40</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="label">Espaçamento de Corredor</label>
+                        <select>
+                            <option value="">Selecione</option>
+                            <option>0.5</option><option>0.6</option>
+                            <option>0.7</option><option>0.8</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TABLON 2 -->
+            <div class="subsection">
+                <h3>Tablon 2</h3>
+                <div class="tablon-grid">
+                    <div>
+                        <label class="label">Quantidade</label>
+                        <input type="text" class="onlyInt">
+                    </div>
+                    <div>
+                        <label class="label">Comprimento</label>
+                        <input type="text" class="onlyInt">
+                    </div>
+                    <div>
+                        <label class="label">Número de Linhas</label>
+                        <select>
+                            <option value="">Selecione</option>
+                            <option>12</option><option>14</option><option>16</option>
+                            <option>18</option><option>20</option><option>22</option>
+                            <option>23</option><option>24</option><option>40</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="label">Espaçamento de Corredor</label>
+                        <select>
+                            <option value="">Selecione</option>
+                            <option>0.5</option><option>0.6</option>
+                            <option>0.7</option><option>0.8</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TABLON 3 -->
+            <div class="subsection">
+                <h3>Tablon 3</h3>
+                <div class="tablon-grid">
+                    <div>
+                        <label class="label">Quantidade</label>
+                        <input type="text" class="onlyInt">
+                    </div>
+                    <div>
+                        <label class="label">Comprimento</label>
+                        <input type="text" class="onlyInt">
+                    </div>
+                    <div>
+                        <label class="label">Número de Linhas</label>
+                        <select>
+                            <option value="">Selecione</option>
+                            <option>12</option><option>14</option><option>16</option>
+                            <option>18</option><option>20</option><option>22</option>
+                            <option>23</option><option>24</option><option>40</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="label">Espaçamento de Corredor</label>
+                        <select>
+                            <option value="">Selecione</option>
+                            <option>0.5</option><option>0.6</option>
+                            <option>0.7</option><option>0.8</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- TELADO -->
+        <div class="section" id="teladoSection" style="display:none;">
+            <label class="label">31º - Número do Telado</label>
+            <input type="text" placeholder="Digite o número do telado">
+
+            <br><br>
+
+            <label class="label">41º - Unidade de Projeto *</label>
+            <input type="text" placeholder="Digite a unidade de projeto">
+        </div>
+
+        <!-- PIVO -->
+        <div class="section" id="pivoSection" style="display:none;">
+            <label class="label">Quantidade em M2</label>
+            <input type="text" placeholder="Digite a quantidade em m2">
+        </div>
+
+    </div>
+
+<script>
+    const nomesPorEquipe = {
+        "CRUZA": ["Luziana Feitosa Azevedo","Dalyssa Maria Hilgenberg","Josiene Rocha Pereira","Dara Jamillys Pereira Rocha"],
+        "AVANÇO": ["Francisca Vitoria da Silva Torquato","Giovanna Maria Resplandes","Isabella Luiza Silva Padua","Paola Alvares Bianchi"],
+        "INOVAÇÃO": ["Jhean Torres Leite","Dayane Araújo Fernandes"],
+        "GALPÃO": ["Guilherme Saraiva Dos Santos","Dara Chaves Paixao","Valéria Lima Barbosa","Lunaina Leonel Ferreira Flor","Michel Henriques de Souza"]
+    };
+
+    document.getElementById("equipe").addEventListener("change", function () {
+        const equipe = this.value;
+        const solicitante = document.getElementById("solicitante");
+        solicitante.innerHTML = "<option value=''>Selecione</option>";
+
+        if (nomesPorEquipe[equipe]) {
+            nomesPorEquipe[equipe].forEach(nome => {
+                solicitante.innerHTML += `<option>${nome}</option>`;
+            });
+        }
+    });
+
+    document.getElementById("dataPrevista").value =
+        new Date().toISOString().split("T")[0];
+
+    document.getElementById("localSelect").addEventListener("change", function () {
+        const valor = this.value;
+        const tablons = document.getElementById("tablonsSection");
+        const telado = document.getElementById("teladoSection");
+        const pivo = document.getElementById("pivoSection");
+
+        tablons.style.display = "none";
+        telado.style.display = "none";
+        pivo.style.display = "none";
+
+        if (valor === "Campo") tablons.style.display = "block";
+        if (valor === "Telado") telado.style.display = "block";
+        if (valor === "Pivô") pivo.style.display = "block";
+    });
+
+    document.querySelectorAll(".onlyInt").forEach(input => {
+        input.addEventListener("input", function () {
+            this.value = this.value.replace(/\D/g, "");
+        });
+    });
+
+fetch("header.html")
+  .then(resp => resp.text())
+  .then(data => {
+    document.getElementById("header-container").innerHTML = data;
+  });
+
+</script>
+
+</body>
+</html>

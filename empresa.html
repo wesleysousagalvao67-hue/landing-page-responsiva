@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Empresas</title>
+
+  <!-- Ícones -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <style>
+    :root {
+      --bg: #f3f4f6;
+      --card-bg: #fff;
+      --muted: #e5e7eb;
+      --green: #16a34a;
+      --red: #dc2626;
+      --text: #374151;
+    }
+
+    
+
+    main {
+      padding: 120px 20px;
+      min-height: 100vh;
+    }
+
+    .page-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s;
+      background: var(--muted);
+      color: var(--text);
+    }
+
+    .btn-novo { background: var(--green); color: #fff; }
+    .btn-novo:hover { filter: brightness(.95); }
+
+    .btn-recarregar { background: #e5e7eb; color: var(--text); }
+    .btn-excluir { background: var(--red); color: #fff; }
+    .btn-excluir:disabled { background: #f3f4f6; color: #9ca3af; cursor: not-allowed; }
+
+    .table-container {
+      background: var(--card-bg);
+      border-radius: 8px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.06);
+      overflow: hidden;
+    }
+
+    table { width: 100%; border-collapse: collapse; }
+    th, td {
+      padding: 10px;
+      border-bottom: 1px solid #eef2f6;
+      text-align: left;
+      font-size: .95rem;
+    }
+    th { background: #fbfdfe; font-weight: 700; color: var(--text); }
+    tr:hover td { background: #fbfdff; }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 7px;
+      margin-top: 6px;
+      border-radius: 6px;
+      border: 1px solid #d1d5db;
+      background: #fafafa;
+    }
+
+    .form-container {
+      display: none;
+      background: var(--card-bg);
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.06);
+      margin-top: 16px;
+    }
+
+    .form-buttons { display:flex; gap:10px; margin-bottom:12px; flex-wrap:wrap; }
+
+    label { display:block; font-weight:600; margin-bottom:6px; color:var(--text); }
+    .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:15px 20px; }
+
+    .form-grid input, .form-grid select { padding:8px; border-radius:6px; border:1px solid #d1d5db; width:100%; }
+
+    .form-ativo { grid-column: 1 / -1; display:flex; align-items:center; gap:8px; }
+
+    /* Mensagem flutuante no topo */
+    .msg {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 12px 18px;
+  border-radius: 8px;
+  font-weight: 700;
+  color: #fff;
+  z-index: 1200;
+  opacity: 0;
+  transition: opacity .25s;
+  pointer-events: none;
+}
+    .msg.show { opacity: 1; pointer-events: auto; }
+    .msg.success { background: var(--green); }
+    .msg.info { background: #0ea5e9; }
+    .msg.warn { background: #f59e0b; }
+    .msg.danger { background: var(--red); }
+
+    /* Modal estilo Cultivar (caixa branca sobre fundo escuro) */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 2000;
+    }
+    .modal-overlay.show { display:flex; }
+    .modal-card {
+      width: 380px;
+      max-width: 94%;
+      background: white;
+      padding: 22px;
+      border-radius: 10px;
+      box-shadow: 0 10px 30px rgba(2,6,23,0.2);
+      text-align: center;
+    }
+    .modal-card h3 { margin: 0 0 8px 0; font-size: 1.1rem; }
+    .modal-card p { margin: 0 0 18px 0; color: #374151; }
+    .modal-actions { display:flex; justify-content:center; gap:10px; }
+
+    @media (max-width: 880px) {
+      main { padding: 90px 12px; }
+      .form-grid { grid-template-columns: 1fr; }
+    }
+    
+  </style>
+</head>
+<body>
+
+  <div id="header"></div>
+
+  <!-- Mensagem -->
+  <div id="msg" class="msg"></div>
+
+  <!-- Modal de confirmação -->
+  <div id="modalExcluir" class="modal-overlay" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitulo">
+      <h3 id="modalTitulo">Confirmar Exclusão</h3>
+      <p id="modalTexto">Tem certeza que deseja excluir?</p>
+      <div class="modal-actions">
+        <button id="confirmarExcluir" class="btn-excluir">Excluir</button>
+        <button id="cancelarExcluir" style="background:#e5e7eb; border-radius:6px;">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <main>
+    <div class="page-title"><i class="fas fa-building"></i> Empresas</div>
+
+    <div class="action-buttons" id="tabelaButtons">
+      <button class="btn-novo" id="btnNovo"><i class="fas fa-plus"></i> Novo</button>
+      <button class="btn-recarregar" id="btnRecarregar"><i class="fas fa-rotate-right"></i> Recarregar</button>
+      <button class="btn-excluir" id="btnExcluirSelecionados" disabled><i class="fas fa-trash"></i> Excluir Selecionados</button>
+    </div>
+
+    <div class="table-container" id="empresaTabela">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:48px; text-align:center;"><input type="checkbox" id="checkAll" title="Selecionar todos"></th>
+            <th>Razão Social<br><input type="text" class="filter" data-col="1" placeholder="Filtrar..."></th>
+            <th>Nome Fantasia<br><input type="text" class="filter" data-col="2" placeholder="Filtrar..."></th>
+            <th>Cidade<br><input type="text" class="filter" data-col="3" placeholder="Filtrar..."></th>
+            <th>Ativo<br><input type="text" class="filter" data-col="4" placeholder="Filtrar..."></th>
+          </tr>
+        </thead>
+        <tbody id="empresaList"></tbody>
+      </table>
+    </div>
+
+    <div class="form-container" id="empresaForm" aria-hidden="true">
+      <div class="form-buttons">
+        <button class="btn-novo" id="btnSalvar"><i class="fas fa-check"></i> Salvar</button>
+        <button id="btnExcluir" class="btn-excluir" style="display:none;"><i class="fas fa-trash"></i> Excluir</button>
+        <button id="btnCancelar" style="background:#e5e7eb;">Cancelar</button>
+      </div>
+
+      <form id="formDados" class="form-grid" onsubmit="return false;">
+        <div>
+          <label>Razão Social</label>
+          <input type="text" id="razao" />
+        </div>
+        <div>
+          <label>Nome Fantasia</label>
+          <input type="text" id="fantasia" />
+        </div>
+        <div>
+          <label>Telefone</label>
+          <input type="text" id="telefone" />
+        </div>
+        <div>
+          <label>Logradouro</label>
+          <input type="text" id="logradouro" />
+        </div>
+        <div>
+          <label>Bairro</label>
+          <input type="text" id="bairro" />
+        </div>
+        <div>
+          <label>Número</label>
+          <input type="text" id="numero" />
+        </div>
+        <div>
+          <label>Cidade</label>
+          <input type="text" id="cidade" />
+        </div>
+        <div>
+          <label>UF</label>
+          <input type="text" id="uf" />
+        </div>
+        <div>
+          <label>CEP</label>
+          <input type="text" id="cep" />
+        </div>
+        <div>
+          <label>E-mail</label>
+          <input type="text" id="email" />
+        </div>
+        <div>
+          <label>Website</label>
+          <input type="text" id="site" />
+        </div>
+        <div>
+          <label>ID Nuvem</label>
+          <input type="text" id="idNuvem" />
+        </div>
+        <div class="form-ativo">
+          <input type="checkbox" id="ativo" checked />
+          <label for="ativo">Ativo</label>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <script>
+    // Carrega header (se existir)
+    fetch("header.html")
+      .then(r => r.text())
+      .then(html => { document.getElementById("header").innerHTML = html; })
+      .catch(() => { /* ignore */ });
+
+    /* ---------- Helpers de mensagem ---------- */
+    const msgEl = document.getElementById("msg");
+    function mostrarMensagem(texto, tipo = "success") {
+      msgEl.textContent = texto;
+      msgEl.className = "msg show";
+      if (tipo === "success") msgEl.classList.add("success");
+      else if (tipo === "info") msgEl.classList.add("info");
+      else if (tipo === "warn") msgEl.classList.add("warn");
+      else if (tipo === "danger") msgEl.classList.add("danger");
+
+      // remove classes extras depois
+      setTimeout(() => {
+        msgEl.className = "msg";
+      }, 2500);
+    }
+
+    /* ---------- Elementos ---------- */
+    const empresaList = document.getElementById("empresaList");
+    const checkAll = document.getElementById("checkAll");
+    const btnNovo = document.getElementById("btnNovo");
+    const btnRecarregar = document.getElementById("btnRecarregar");
+    const btnExcluirSelecionados = document.getElementById("btnExcluirSelecionados");
+    const btnSalvar = document.getElementById("btnSalvar");
+    const btnCancelar = document.getElementById("btnCancelar");
+    const btnExcluir = document.getElementById("btnExcluir");
+    const formContainer = document.getElementById("empresaForm");
+    const tabelaContainer = document.getElementById("empresaTabela");
+    const formDados = document.getElementById("formDados");
+
+    // modal
+    const modal = document.getElementById("modalExcluir");
+    const modalTexto = document.getElementById("modalTexto");
+    const confirmarExcluirBtn = document.getElementById("confirmarExcluir");
+    const cancelarExcluirBtn = document.getElementById("cancelarExcluir");
+
+    // form fields
+    const inputRazao = document.getElementById("razao"); // keep variable name, but fix below
+  </script>
+
+  <script>
+    // Fix variable name typed accidentally above:
+    const razaoInput = document.getElementById("razao");
+    const fantasiaInput = document.getElementById("fantasia");
+    const cidadeInput = document.getElementById("cidade");
+    const ativoInput = document.getElementById("ativo");
+
+    // state
+    let linhaEditando = null;
+    let excluirModo = null; // "unico" | "multi"
+
+    /* ---------- LocalStorage helpers ---------- */
+    function carregarEmpresasStorage() {
+      return JSON.parse(localStorage.getItem("empresas")) || [];
+    }
+
+    function salvarEmpresasStorage(list) {
+      localStorage.setItem("empresas", JSON.stringify(list));
+    }
+
+    /* ---------- Render tabela ---------- */
+    function criarLinha(empresa) {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td style="text-align:center;"><input type="checkbox" class="chkItem"></td>
+        <td>${escapeHtml(empresa.razao || "")}</td>
+        <td>${escapeHtml(empresa.fantasia || "")}</td>
+        <td>${escapeHtml(empresa.cidade || "")}</td>
+        <td>${escapeHtml(empresa.ativo || "")}</td>
+      `;
+      // checkbox handler
+      const cb = tr.querySelector(".chkItem");
+      cb.addEventListener("click", (e) => {
+        e.stopPropagation();
+        atualizarEstadoBotaoExcluir();
+        if (!cb.checked) checkAll.checked = false;
+      });
+      // click row -> editar
+      tr.addEventListener("click", (e) => {
+        if (e.target.type !== "checkbox") abrirEditar(tr);
+      });
+      return tr;
+    }
+
+    function escapeHtml(txt) {
+      return String(txt || "").replace(/[&<>"']/g, function (m) {
+        return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[m];
+      });
+    }
+
+    function renderTabela() {
+      empresaList.innerHTML = "";
+      const dados = carregarEmpresasStorage();
+      dados.forEach(item => {
+        empresaList.appendChild(criarLinha(item));
+      });
+      checkAll.checked = false;
+      atualizarEstadoBotaoExcluir();
+      aplicarFiltros();
+    }
+
+    /* ---------- Filtros ---------- */
+    const filtros = document.querySelectorAll(".filter");
+    function aplicarFiltros() {
+      document.querySelectorAll("#empresaList tr").forEach(tr => {
+        let visible = true;
+        filtros.forEach(f => {
+          const col = Number(f.dataset.col);
+          const txt = f.value.toLowerCase().trim();
+          if (txt) {
+            const cellText = tr.children[col]?.innerText?.toLowerCase() || "";
+            if (!cellText.includes(txt)) visible = false;
+          }
+        });
+        tr.style.display = visible ? "" : "none";
+      });
+    }
+    filtros.forEach(f => f.addEventListener("input", aplicarFiltros));
+
+    /* ---------- Ações do formulário ---------- */
+    btnNovo.addEventListener("click", () => {
+      linhaEditando = null;
+      formDados.reset();
+      formContainer.style.display = "block";
+      tabelaContainer.style.display = "none";
+      btnExcluir.style.display = "none";
+      // generate nothing (no automatic code) — user fills fields
+    });
+
+    btnCancelar.addEventListener("click", () => {
+      fecharForm();
+    });
+
+    function fecharForm() {
+      formDados.reset();
+      formContainer.style.display = "none";
+      tabelaContainer.style.display = "block";
+      linhaEditando = null;
+      btnExcluir.style.display = "none";
+    }
+
+    btnSalvar.addEventListener("click", () => {
+      const razao = razaoInput.value.trim();
+      const fantasia = fantasiaInput.value.trim();
+      const cidade = cidadeInput.value.trim();
+      const ativo = ativoInput.checked ? "Sim" : "Não";
+
+      if (!razao && !fantasia) {
+        mostrarMensagem("Preencha ao menos Razão ou Fantasia", "warn");
+        return;
+      }
+
+      const lista = carregarEmpresasStorage();
+
+      const item = { razao, fantasia, cidade, ativo };
+
+      if (linhaEditando) {
+        // update DOM row
+        linhaEditando.cells[1].textContent = item.razao;
+        linhaEditando.cells[2].textContent = item.fantasia;
+        linhaEditando.cells[3].textContent = item.cidade;
+        linhaEditando.cells[4].textContent = item.ativo;
+        // update storage (rebuild from DOM)
+        salvarLocalAoSalvarTabela();
+        mostrarMensagem("Editado com sucesso!", "info");
+      } else {
+        // add to storage -> append row
+        lista.push(item);
+        salvarEmpresasStorage(lista);
+        empresaList.appendChild(criarLinha(item));
+        mostrarMensagem("Adicionado com sucesso!", "success");
+      }
+
+      fecharForm();
+    });
+
+    function abrirEditar(row) {
+      linhaEditando = row;
+      razaoInput.value = row.cells[1].textContent;
+      fantasiaInput.value = row.cells[2].textContent;
+      cidadeInput.value = row.cells[3].textContent;
+      ativoInput.checked = row.cells[4].textContent === "Sim";
+
+      formContainer.style.display = "block";
+      tabelaContainer.style.display = "none";
+      btnExcluir.style.display = "inline-flex";
+      btnExcluir.disabled = false;
+    }
+
+    function salvarLocalAoSalvarTabela() {
+      const dados = [...empresaList.rows].map(r => ({
+        razao: r.cells[1].textContent,
+        fantasia: r.cells[2].textContent,
+        cidade: r.cells[3].textContent,
+        ativo: r.cells[4].textContent
+      }));
+      salvarEmpresasStorage(dados);
+    }
+
+    /* ---------- Exclusão com Modal ---------- */
+
+    // abrir modal: tipo = "unico" | "multi"
+    function abrirModal(tipo) {
+      excluirModo = tipo;
+      if (tipo === "multi") {
+        const cont = document.querySelectorAll(".chkItem:checked").length;
+        modalTexto.textContent = `Deseja excluir ${cont} item(s) selecionados?`;
+      } else {
+        modalTexto.textContent = `Deseja realmente excluir este item?`;
+      }
+      modal.classList.add("show");
+      modal.setAttribute("aria-hidden", "false");
+    }
+
+    function fecharModal() {
+      modal.classList.remove("show");
+      modal.setAttribute("aria-hidden", "true");
+    }
+
+    // conectar botões que abrem modal:
+    // excluir único (botão do formulário)
+    btnExcluir.addEventListener("click", () => {
+      if (!linhaEditando) return;
+      abrirModal("unico");
+    });
+
+    // excluir múltiplos (botão da toolbar)
+    btnExcluirSelecionados.addEventListener("click", () => {
+      const sel = document.querySelectorAll(".chkItem:checked").length;
+      if (!sel) return;
+      abrirModal("multi");
+    });
+
+    // cancelar no modal
+    cancelarExcluirBtn.addEventListener("click", fecharModal);
+
+    // confirmar exclusão
+    confirmarExcluirBtn.addEventListener("click", () => {
+      if (excluirModo === "unico" && linhaEditando) {
+        linhaEditando.remove();
+        salvarLocalAoSalvarTabela();
+        mostrarMensagem("Excluído com sucesso!", "danger");
+        fecharForm();
+      } else if (excluirModo === "multi") {
+        document.querySelectorAll(".chkItem:checked").forEach(cb => {
+          const tr = cb.closest("tr");
+          if (tr) tr.remove();
+        });
+        salvarLocalAoSalvarTabela();
+        mostrarMensagem("Itens excluídos com sucesso!", "danger");
+      }
+      atualizarEstadoBotaoExcluir();
+      fecharModal();
+    });
+
+    /* ---------- Checkboxes / Selecionar todos ---------- */
+    // selecionar todos
+    checkAll.addEventListener("change", () => {
+      document.querySelectorAll(".chkItem").forEach(cb => cb.checked = checkAll.checked);
+      atualizarEstadoBotaoExcluir();
+    });
+
+    // atualizar estado do botão excluir selecionados
+    function atualizarEstadoBotaoExcluir() {
+      const any = document.querySelectorAll(".chkItem:checked").length > 0;
+      btnExcluirSelecionados.disabled = !any;
+    }
+
+    // observe mudanças na tabela (linhas adicionadas/remoção) para atualizar estado do botão
+    const observer = new MutationObserver(() => {
+      // add listener to new checkboxes (in case created without click handler)
+      document.querySelectorAll(".chkItem").forEach(cb => {
+        if (!cb._listenerAttached) {
+          cb.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (!cb.checked) checkAll.checked = false;
+            atualizarEstadoBotaoExcluir();
+          });
+          cb._listenerAttached = true;
+        }
+      });
+      atualizarEstadoBotaoExcluir();
+    });
+    observer.observe(empresaList, { childList: true, subtree: true });
+
+    /* ---------- Recarregar ---------- */
+    btnRecarregar.addEventListener("click", () => {
+      mostrarMensagem("Lista atualizada!", "info");
+      setTimeout(() => { renderTabela(); }, 450);
+    });
+
+    /* ---------- Inicialização ---------- */
+    function initSeedIfEmpty() {
+      const raw = localStorage.getItem("empresas");
+      if (raw === null) {
+        const seed = [
+          { razao: "Empresa A LTDA", fantasia: "Empresa A", cidade: "São Paulo", ativo: "Sim" },
+          { razao: "Empresa B SA", fantasia: "Empresa B", cidade: "Campinas", ativo: "Sim" },
+          { razao: "Empresa C", fantasia: "C Company", cidade: "Belo Horizonte", ativo: "Não" }
+        ];
+        salvarEmpresasStorage(seed);
+      }
+    }
+
+    initSeedIfEmpty();
+    renderTabela();
+
+    // close modal on esc
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        if (modal.classList.contains("show")) fecharModal();
+      }
+    });
+
+    // click outside modal to close
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) fecharModal();
+    });
+
+  </script>
+</body>
+</html>

@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <title>Movimentação (Entrada & Saída)</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/js/all.min.js"></script>
+
+  <style>
+    body { background:#f4f4f4; padding:100px; }
+    .card-custom { background:#fff; border-radius:8px; padding:15px; }
+    table tbody tr { cursor:pointer; }
+    .toast-success { background:#198754; color:#fff; }
+    .toast-danger { background:#dc3545; color:#fff; }
+    #toastContainer {
+      position:fixed;
+      top:50%;
+      left:50%;
+      transform:translate(-50%,-50%);
+      z-index:9999;
+    }
+    #header { margin-bottom: 40px; }
+    table tbody tr:hover {
+  background-color: #eef6ff;
+}
+
+  </style>
+</head>
+
+<body>
+
+<!-- HEADER -->
+<div id="header"></div>
+
+<script>
+fetch("header.html")
+  .then(response => response.text())
+  .then(html => document.getElementById("header").innerHTML = html)
+  .catch(err => console.error("Erro ao carregar header:", err));
+</script>
+
+<div class="container">
+
+<h3 class="mb-3">
+  <i class="fas fa-chart-line"></i> Movimentação de Estoque
+</h3>
+
+<div class="mb-3 d-flex gap-2">
+  <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#modalMov" onclick="novoMovimento()"><i class="fas fa-plus"></i> Novo</button>
+  <button class="btn btn-outline-success" onclick="carregarTabela()"><i class="fas fa-sync"></i> Recarregar</button>
+  <button class="btn btn-danger" id="btnExcluir" disabled onclick="excluirSelecionados()"><i class="fas fa-trash"></i> Excluir selecionados</button>
+</div>
+
+<div class="card-custom">
+<table id="tabelaMov" class="table table-sm table-hover align-middle">
+<thead>
+<tr>
+  <th>
+    <input type="checkbox" id="chkTodos" class="form-check-input">
+  </th>
+  <th>Código</th>
+  <th>Data</th>
+  <th>Tipo</th>
+  <th>Produto</th>
+  <th class="text-center">Quantidade</th>
+  <th class="text-center">Unidade</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+</div>
+
+</div>
+
+<!-- MODAL -->
+<div class="modal fade" id="modalMov" tabindex="-1">
+  <div class="modal-dialog modal-xl">
+    <div class="modal-content">
+
+      <div class="modal-header">
+        <h5 class="modal-title">Movimentação</h5>
+        <button class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body">
+
+        <h6>📦 Dados da Movimentação</h6>
+        <div class="row g-3">
+          <div class="col-md-3">
+            <label>Data</label>
+            <input type="date" class="form-control" id="dataMov">
+          </div>
+          <div class="col-md-3">
+            <label>Tipo</label>
+            <select class="form-select" id="tipoMov">
+              <option>Entrada</option>
+              <option>Saída</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label>Responsável</label>
+            <input type="text" class="form-control" id="responsavelMov">
+          </div>
+        </div>
+
+        <h6 class="mt-4">🧾 Produto</h6>
+        <div class="row g-3">
+          <div class="col-md-3">
+            <label>Código</label>
+            <input class="form-control" id="codProduto" readonly>
+          </div>
+          <div class="col-md-5">
+            <label>Descrição/Produto/Material</label>
+            <input class="form-control" id="descProduto">
+          </div>
+          <div class="col-md-2">
+            <label>Unidade</label>
+            <select class="form-select" id="unidade">
+              <option value="">Selecione</option>
+              <option value="LT">LT - Litros</option>
+              <option value="KG">KG - Kilogramas</option>
+            </select>
+
+          </div>
+          <div class="col-md-2">
+            <label>Quantidade</label>
+            <input type="number" class="form-control" id="quantidade">
+          </div>
+        </div>
+        <h6 class="mt-4">🔁 Controle da Movimentação</h6>
+<div class="row g-3">
+  <div class="col-md-3">
+    <label>Hora da movimentação</label>
+    <input type="time" class="form-control" id="horaMov">
+  </div>
+
+  <div class="col-md-3">
+    <label>Status</label>
+    <select class="form-select" id="statusMov">
+      <option value="Ativo">Ativo</option>
+      <option value="Cancelado">Cancelado</option>
+      <option value="Estornado">Estornado</option>
+    </select>
+  </div>
+    <div class="col-md-3">
+    <label>Categoria</label>
+    <select class="form-select" id="categoriaMov">
+      <option value="defensivo">Defensivos</option>
+      <option value="peca">Peças</option>
+       <option value="outro">Outro</option>
+    </select>
+  </div>
+
+  <div class="col-md-3">
+    <label>Motivo</label>
+    <select class="form-select" id="motivoMov">
+      <option value="">Selecione</option>
+      <option value="Ajuste de Saldo">Ajuste de Saldo</option>
+      <option value="Entrada de Produtos">Entrada de Produtos</option>
+      <option value="Saida de Produtos">Saída de Produtos</option>
+      <option value="Transferencia">Transferência</option>
+
+    </select>
+  </div>
+</div>
+
+<div class="row g-3 mt-1">
+  <div class="col-md-6">
+    <label>Local de origem</label>
+    <input type="text" class="form-control" id="origemMov">
+  </div>
+
+  <div class="col-md-6">
+    <label>Local de destino</label>
+    <input type="text" class="form-control" id="destinoMov">
+  </div>
+</div>
+
+        
+
+        <h6 class="mt-4">📝 Observações</h6>
+        <textarea class="form-control" id="obs"></textarea>
+
+      </div>
+
+      <div class="modal-footer">
+        <button id="btnExcluirEdicao"class="btn btn-danger" onclick="excluirMovimentoAtual()"><i class="fas fa-trash"></i> Excluir</button>
+        <button class="btn btn-success" onclick="salvarMovimento()">Finalizar</button>
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CONFIRMAÇÃO EXCLUSÃO -->
+<div class="modal fade" id="modalConfirmExcluir" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+
+      <div class="modal-header bg-danger text-white">
+        <h5 class="modal-title">
+          <i class="fas fa-triangle-exclamation"></i> Confirmar exclusão
+        </h5>
+        <button class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body">
+        <p id="msgConfirmacao" class="mb-0">
+          Deseja realmente excluir?
+        </p>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">
+          Cancelar
+        </button>
+        <button class="btn btn-danger" id="btnConfirmarExcluir">
+          Excluir
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toastContainer"
+     class="toast align-items-center text-white toast-success"
+     role="alert" aria-live="assertive" aria-atomic="true">
+  <div class="d-flex">
+    <div class="toast-body" id="toastMsg"></div>
+    <button class="btn-close btn-close-white me-2 m-auto"
+            data-bs-dismiss="toast"></button>
+  </div>
+</div>
+
+
+<script>
+const STORAGE_KEY = "movimentacoes";
+
+let idEditando = null;
+let tipoExclusao = null; // "single" | "multiple"
+
+
+function getMovimentos() {
+  return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+}
+
+function salvarMovimentos(lista) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(lista));
+}
+
+function gerarCodigo() {
+  return Date.now().toString().slice(-5);
+}
+
+function gerarIdUnico() {
+  return crypto.randomUUID ? crypto.randomUUID() : Date.now().toString();
+}
+
+function novoMovimento() {
+  dataMov.value = new Date().toISOString().split("T")[0];
+  horaMov.value = "";
+  tipoMov.value = "Entrada";
+  codProduto.value = gerarCodigo();
+  responsavelMov.value = "";
+  descProduto.value = "";
+  unidade.value = "";
+  quantidade.value = "";
+  obs.value = "";
+  origemMov.value = "";
+  destinoMov.value = "";
+  motivoMov.value = "";
+  statusMov.value = "Ativo";
+  categoriaMov.value = "defensivo";
+
+  idEditando = null;
+  document.getElementById("btnExcluirEdicao").classList.add("d-none");
+
+  document.querySelector("#modalMov .modal-title").innerText =
+  idEditando ? "Editar Movimentação" : "Nova Movimentação";
+
+
+}
+
+function salvarMovimento() {
+
+    if (!descProduto.value || !quantidade.value) {
+  mostrarToast("Preencha produto e quantidade", "danger");
+  return;
+}
+
+  const item = {
+    id: idEditando ?? gerarIdUnico(),
+    codigo: codProduto.value,
+    data: dataMov.value,
+    hora: horaMov.value,
+    tipo: tipoMov.value,
+    motivo: motivoMov.value,
+    status: statusMov.value,
+    origem: origemMov.value,
+    destino: destinoMov.value,
+    categoria: categoriaMov.value,
+    responsavel: responsavelMov.value,
+    produto: {
+  codigo: codProduto.value,
+  descricao: descProduto.value,
+  unidade: unidade.value,
+  quantidade: Number(quantidade.value)
+},
+
+    observacoes: obs.value
+  };
+
+  const lista = getMovimentos();
+
+if (idEditando) {
+  const index = lista.findIndex(m => m.id === idEditando);
+  if (index !== -1) {
+    lista[index] = item;
+  }
+} else {
+  lista.push(item);
+}
+
+salvarMovimentos(lista);
+idEditando = null;
+
+
+  carregarTabela();
+
+  bootstrap.Modal.getInstance(
+    document.getElementById("modalMov")
+  ).hide();
+
+  mostrarToast("Movimentação salva com sucesso");
+}
+
+function carregarTabela() {
+  const tbody = document.querySelector("#tabelaMov tbody");
+  if (!tbody) return;
+
+  const dados = getMovimentos();
+
+  tbody.innerHTML = "";
+  chkTodos.checked = false;
+
+  if (dados.length === 0) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="7" class="text-center text-muted py-4">
+          Nenhuma movimentação registrada
+        </td>
+      </tr>
+    `;
+    atualizarBotaoExcluir();
+    return;
+  }
+
+dados.forEach(i => {
+  const tr = document.createElement("tr");
+
+  tr.addEventListener("click", () => abrirMovimento(i.id));
+
+  tr.innerHTML = `
+    <td>
+      <input type="checkbox"
+             class="form-check-input chk-mov"
+             data-id="${i.id}"
+             onclick="event.stopPropagation()">
+    </td>
+    <td>${i.codigo}</td>
+    <td>${i.data}</td>
+    <td>${i.tipo}</td>
+    <td>${i.produto.descricao}</td>
+    <td class="text-center">${i.produto.quantidade}</td>
+    <td class="text-center">${i.produto.unidade}</td>
+  `;
+
+  tbody.appendChild(tr);
+});
+
+
+  atualizarBotaoExcluir();
+}
+
+
+function mostrarToast(msg, tipo = "success") {
+  toastMsg.innerText = msg;
+
+  toastContainer.classList.remove("toast-success", "toast-danger");
+  toastContainer.classList.add(
+    tipo === "danger" ? "toast-danger" : "toast-success"
+  );
+
+  const toast = new bootstrap.Toast(toastContainer, {
+    delay: 1300,   // ⏱️ tempo em ms (2 segundos)
+    autohide: true
+  });
+
+  toast.show();
+}
+
+
+
+window.onload = carregarTabela;
+</script>
+
+<script>
+const modalMov = document.getElementById('modalMov');
+
+modalMov.addEventListener('shown.bs.modal', () => {
+  if (!horaMov.value) {
+    const agora = new Date();
+    horaMov.value = agora.toTimeString().slice(0,5);
+  }
+});
+
+
+function abrirMovimento(id) {
+
+  idEditando = id;
+
+
+  const mov = getMovimentos().find(m => m.id === id);
+  if (!mov) return;
+
+  dataMov.value = mov.data;
+  horaMov.value = mov.hora;
+  tipoMov.value = mov.tipo;
+  motivoMov.value = mov.motivo;
+  statusMov.value = mov.status;
+  origemMov.value = mov.origem;
+  destinoMov.value = mov.destino;
+  categoriaMov.value = mov.categoria;
+  responsavelMov.value = mov.responsavel;
+  obs.value = mov.observacoes;
+
+  codProduto.value = mov.produto.codigo;
+  descProduto.value = mov.produto.descricao;
+  unidade.value = mov.produto.unidade;
+  quantidade.value = mov.produto.quantidade;
+
+  const modal = new bootstrap.Modal(
+    document.getElementById("modalMov")
+  );
+  modal.show();
+  document.getElementById("btnExcluirEdicao").classList.remove("d-none");
+
+}
+
+function atualizarBotaoExcluir() {
+  const selecionados =
+  document.querySelectorAll("#tabelaMov .chk-mov:checked").length;
+
+  btnExcluir.disabled = selecionados === 0;
+}
+
+
+
+function excluirSelecionados() {
+  tipoExclusao = "multiple";
+
+  document.getElementById("msgConfirmacao").innerText =
+    "Deseja realmente excluir as movimentações selecionadas?";
+
+  new bootstrap.Modal(
+    document.getElementById("modalConfirmExcluir")
+  ).show();
+}
+
+
+document.addEventListener("change", e => {
+
+  // Checkbox "selecionar todos"
+  if (e.target.id === "chkTodos") {
+    const checked = e.target.checked;
+
+    document.querySelectorAll(".chk-mov").forEach(chk => {
+      chk.checked = checked;
+    });
+
+    atualizarBotaoExcluir();
+  }
+
+  // Checkbox individual
+  if (e.target.classList.contains("chk-mov")) {
+    const total = document.querySelectorAll(".chk-mov").length;
+    const marcados = document.querySelectorAll("#tabelaMov .chk-mov:checked").length;
+
+    chkTodos.checked = total > 0 && total === marcados;
+    atualizarBotaoExcluir();
+  }
+});
+
+
+
+function excluirMovimentoAtual() {
+  tipoExclusao = "single";
+
+  document.getElementById("msgConfirmacao").innerText =
+    "Deseja realmente excluir esta movimentação?";
+
+  new bootstrap.Modal(
+    document.getElementById("modalConfirmExcluir")
+  ).show();
+}
+
+
+
+
+document
+  .getElementById("btnConfirmarExcluir")
+  .addEventListener("click", () => {
+
+    if (tipoExclusao === "single") {
+
+      const lista = getMovimentos().filter(
+        m => m.id !== idEditando
+      );
+
+      lista.length === 0
+        ? localStorage.removeItem(STORAGE_KEY)
+        : salvarMovimentos(lista);
+
+      idEditando = null;
+
+      bootstrap.Modal.getInstance(
+        document.getElementById("modalMov")
+      )?.hide();
+
+      mostrarToast("Movimentação excluída com sucesso", "danger");
+
+
+    } else if (tipoExclusao === "multiple") {
+
+      const ids = Array.from(
+        document.querySelectorAll("#tabelaMov .chk-mov:checked")
+      ).map(chk => chk.dataset.id);
+
+      const novaLista = getMovimentos().filter(
+        m => !ids.includes(m.id)
+      );
+
+      novaLista.length === 0
+        ? localStorage.removeItem(STORAGE_KEY)
+        : salvarMovimentos(novaLista);
+
+      mostrarToast("Movimentações excluídas com sucesso", "danger");
+
+    }
+
+    carregarTabela();
+
+    bootstrap.Modal.getInstance(
+      document.getElementById("modalConfirmExcluir")
+    ).hide();
+
+    tipoExclusao = null;
+  });
+
+
+  
+
+
+</script>
+
+
+</body>
+</html>

@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fitotoxicidade</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+<style>
+  body {
+    font-family: "Segoe UI", sans-serif;
+    background-color: #f3f4f6;
+    margin: 0;
+    padding: 0;
+  }
+  main {
+    padding: 100px 20px;
+    min-height: 100vh;
+  }
+  .page-title {
+    font-size: 1.25rem;
+    font-weight: bold;
+    color: #2f4f2f;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  button {
+    border: none;
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: 0.2s;
+    font-size: 0.95rem;
+  }
+  .btn-novo, .btn-salvar { background-color: #16a34a; color: white; }
+  .btn-cancelar { background-color: #d1d5db; color: #374151; }
+  .btn-excluir { background-color: #dc2626; color: white; display: none; }
+  .btn-excluir-selecionados {background-color: #d1d5db; color: #6b728a; cursor: not-allowed;}
+  .btn-expo, .btn-expo { background-color: #4353ae; color: white; }
+
+  .btn-excluir-selecionados.ativo {
+    background-color: #dc2626 !important;
+    color: white !important;
+    cursor: pointer !important;
+  }
+  .table-container {
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    overflow: hidden;
+    margin-top: 20px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  th, td {
+    padding: 10px;
+    border-bottom: 1px solid #e5e7eb;
+    white-space: nowrap;
+  }
+  th {
+    background-color: #f9fafb;
+    font-weight: 600;
+    color: #374151;
+  }
+  .form-container {
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    margin-top: 20px;
+  }
+  input, select, textarea {
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px solid #d1d5db;
+    border-radius: 5px;
+    background: #f9fafb;
+    font-size: 0.9rem;
+  }
+  textarea { height: 70px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 50px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 50px; }
+  label {
+    font-weight: 600;
+    color: #374151;
+    margin-bottom: 4px;
+    display: block;
+  }
+  .toast {
+    visibility: hidden;
+    min-width: 260px;
+    background: #16a34a;
+    color: white;
+    text-align: center;
+    border-radius: 10px;
+    padding: 14px 20px;
+    position: fixed;
+    z-index: 2000;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%) scale(0.7);
+    opacity: 0;
+    transition: 0.4s ease;
+  }
+  .toast.show {
+    visibility: visible;
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  .toast.error { background: #dc2626; }
+
+  /* Severidade / Intensidade */
+  .sev-0 { background-color:#d1fae5; }
+  .sev-1 { background-color:#dcfce7; }
+  .sev-2 { background-color:#f0fdf4; }
+  .sev-3 { background-color:#fef9c3; }
+  .sev-4 { background-color:#fef3c7; }
+  .sev-5 { background-color:#fee2e2; }
+  .sev-6 { background-color:#fecaca; }
+  .sev-7 { background-color:#fca5a5; }
+
+  
+
+
+
+
+
+</style>
+</head>
+
+<body>
+
+<div id="header"></div>
+
+<main>
+
+  <div class="page-title">
+    <i class="fas fa-leaf"></i> Fitotoxicidade
+  </div>
+
+  <button class="btn-novo" id="btnNovo"><i class="fas fa-plus"></i> Novo Registro</button>
+  <button class="btn-excluir-selecionados" id="btnExcluirSelecionados" disabled><i class="fas fa-trash"></i> Excluir Selecionados</button>
+  <button class="btn-expo" id="btn-expo"><i class="fas fa-database"></i> Exportar Relatório</button>
+
+  <!-- FORM -->
+  <div class="form-container" id="formBox" style="display:none;">
+
+    <div class="grid-3">
+      <div><label>Data</label><input type="date" id="data"></div>
+      <div><label>Talhão</label><input type="text" id="talhao"></div>
+      <div><label>Cultura</label><input type="text" id="cultura"></div>
+    </div>
+
+    <h3>Produtos Aplicados</h3>
+
+    <div class="grid-3">
+      <div><label>Produto 1</label><input type="text" id="p1"></div>
+      <div><label>Dose 1</label><input type="text" id="d1"></div>
+    </div>
+    <div class="grid-3">
+      <div><label>Produto 2</label><input type="text" id="p2"></div>
+      <div><label>Dose 2</label><input type="text" id="d2"></div>
+    </div>
+    <div class="grid-3">
+      <div><label>Produto 3</label><input type="text" id="p3"></div>
+      <div><label>Dose 3</label><input type="text" id="d3"></div>
+    </div>
+    <div class="grid-3">
+      <div><label>Produto 4</label><input type="text" id="p4"></div>
+      <div><label>Dose 4</label><input type="text" id="d4"></div>
+    </div>
+
+    <h3>Outras Informações</h3>
+
+    <div class="grid-2">
+      <div>
+        <label>Sintoma Observado</label>
+        <input list="listaSintomas" id="sintomaObservado" placeholder="Selecionar ou digitar sintoma...">
+        <datalist id="listaSintomas">
+          <option>Clorose (amarelecimento)</option>
+          <option>Necrose em bordas</option>
+          <option>Murcha</option>
+          <option>Folhas pequenas</option>
+          <option>Bronzeamento</option>
+        </datalist>
+      </div>
+      <div>
+        <label>Severidade</label>
+        <select id="severidadeSelect">
+          <option value="">Selecionar...</option>
+          <option value="0 - Sem sintomas" class="sev-0">0 — Sem sintomas</option>
+          <option value="1 - Muito leve" class="sev-1">1 — Muito leve</option>
+          <option value="2 - Leve" class="sev-2">2 — Leve</option>
+          <option value="3 - Moderado" class="sev-3">3 — Moderado</option>
+          <option value="4 - Considerável" class="sev-4">4 — Considerável</option>
+          <option value="5 - Intenso" class="sev-5">5 — Intenso</option>
+          <option value="6 - Muito intenso" class="sev-6">6 — Muito intenso</option>
+          <option value="7 - Extremo" class="sev-7">7 — Extremo</option>
+        </select>
+        <input type="text" id="severidade" placeholder="Ou digite..." style="margin-top:6px;">
+      </div>
+    </div>
+
+    <div class="grid-3">
+      <div>
+        <label>Intensidade</label>
+        <select id="intensidadeSelect">
+          <option value="">Selecionar...</option>
+          <option value="0 - Sem intensidade" class="sev-0">0 — Sem intensidade</option>
+          <option value="1 - Muito leve" class="sev-1">1 — Muito leve</option>
+          <option value="2 - Leve" class="sev-2">2 — Leve</option>
+          <option value="3 - Moderada" class="sev-3">3 — Moderada</option>
+          <option value="4 - Considerável" class="sev-4">4 — Considerável</option>
+          <option value="5 - Intensa" class="sev-5">5 — Intensa</option>
+          <option value="6 - Muito intensa" class="sev-6">6 — Muito intensa</option>
+          <option value="7 - Extrema" class="sev-7">7 — Extrema</option>
+        </select>
+        <input type="text" id="intensidade" placeholder="Ou digite..." style="margin-top:6px;">
+      </div>
+      <div><label>Ensaio Afetado</label><input type="text" id="area"></div>
+      <div><label>Coordenadas</label><input type="text" id="coords"></div>
+    </div>
+
+    <div class="grid-2">
+      <div><label>Horário</label><input type="time" id="hora"></div>
+      <div><label>Condição Climática</label><input type="text" id="clima"></div>
+    </div>
+
+    <label>Responsáveis</label>
+    <textarea id="responsaveis"></textarea>
+
+    <label>Observações</label>
+    <textarea id="obs"></textarea>
+
+    <label>Fotos</label>
+    <input type="file" id="fotos" multiple accept="image/*">
+
+    <div style="margin-top:15px; display:flex; gap:10px;">
+      <button class="btn-salvar" id="btnSalvar"><i class="fas fa-check"></i> Salvar</button>
+      <button class="btn-excluir" id="btnExcluir"><i class="fas fa-trash"></i> Excluir</button>
+      <button class="btn-cancelar" id="btnCancelar"><i class="fas fa-xmark"></i> Cancelar</button>
+    </div>
+
+  </div>
+
+  <div class="table-container">
+    <table>
+      <thead>
+        <tr>
+          <th><input type="checkbox" id="checkTodos"></th>
+          <th>Data</th>
+          <th>Talhão</th>
+          <th>Cultura</th>
+          <th>Sintoma</th>
+          <th>Severidade</th>
+          <th>Intensidade</th>
+          <th>Área</th>
+        </tr>
+      </thead>
+      <tbody id="tabelaLista"></tbody>
+    </table>
+  </div>
+
+</main>
+
+<!-- Modal de confirmação -->
+<div id="confirmModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.5); z-index:2000; justify-content:center; align-items:center;">
+  <div style="background:white; padding:20px; border-radius:10px; max-width:400px; width:90%; text-align:center; box-shadow:0 4px 12px rgba(0,0,0,0.3);">
+    <p id="confirmText" style="margin-bottom:20px; font-weight:600;">Tem certeza que deseja excluir?</p>
+    <div style="display:flex; justify-content:center; gap:10px;">
+      <button id="confirmYes" style="background:#dc2626; color:white; padding:8px 16px; border:none; border-radius:6px; cursor:pointer;">Sim</button>
+      <button id="confirmNo" style="background:#d1d5db; color:#374151; padding:8px 16px; border:none; border-radius:6px; cursor:pointer;">Não</button>
+    </div>
+  </div>
+</div>
+
+
+<div id="toast" class="toast"></div>
+
+<script>
+  // Header
+  fetch("header.html").then(r => r.text())
+    .then(html => document.getElementById("header").innerHTML = html)
+    .catch(()=>{});
+
+  let registros = JSON.parse(localStorage.getItem("fitotox") || "[]");
+
+  const lista = document.getElementById("tabelaLista");
+  const formBox = document.getElementById("formBox");
+  const btnNovo = document.getElementById("btnNovo");
+  const btnExcluir = document.getElementById("btnExcluir");
+  const btnCancelar = document.getElementById("btnCancelar");
+  const btnSalvar = document.getElementById("btnSalvar");
+  const btnExcluirSel = document.getElementById("btnExcluirSelecionados");
+  const toast = document.getElementById("toast");
+
+  let editando = null;
+
+  const severidadeSelect = document.getElementById("severidadeSelect");
+  const severidadeInput = document.getElementById("severidade");
+  const intensidadeSelect = document.getElementById("intensidadeSelect");
+  const intensidadeInput = document.getElementById("intensidade");
+  const fotosInput = document.getElementById("fotos");
+
+  function toastMsg(msg, erro=false){
+    toast.textContent = msg;
+    toast.className = "toast show"+(erro?" error":"");
+    setTimeout(()=>toast.className="toast",2500);
+  }
+
+  function abrirForm(novo=true){
+    formBox.style.display="block";
+    btnExcluir.style.display = novo?"none":"inline-block";
+  }
+
+  function fecharForm(){
+    formBox.style.display="none";
+    editando=null;
+  }
+
+  function salvarLocal(){
+    localStorage.setItem("fitotox", JSON.stringify(registros));
+  }
+
+  function updateSelectColor(selectEl){
+    const opt = selectEl.selectedOptions[0];
+    if(!opt) return;
+    const cls = [...opt.classList].find(c=>c.startsWith("sev-"));
+    if(!cls) return;
+    selectEl.className=cls;
+    const nivel=parseInt(cls.split("-")[1]);
+    selectEl.style.color=nivel<=2?"black":"white";
+  }
+
+  // Sincronizar select e input
+  severidadeSelect.addEventListener("change", ()=>{
+    severidadeInput.value = severidadeSelect.value;
+    updateSelectColor(severidadeSelect);
+  });
+  intensidadeSelect.addEventListener("change", ()=>{
+    intensidadeInput.value = intensidadeSelect.value;
+    updateSelectColor(intensidadeSelect);
+  });
+
+  // Se digitar manualmente
+  severidadeInput.addEventListener("input", ()=>{
+    const opt = Array.from(severidadeSelect.options).find(o=>o.value===severidadeInput.value);
+    if(opt){ severidadeSelect.value = opt.value; updateSelectColor(severidadeSelect);}
+  });
+  intensidadeInput.addEventListener("input", ()=>{
+    const opt = Array.from(intensidadeSelect.options).find(o=>o.value===intensidadeInput.value);
+    if(opt){ intensidadeSelect.value = opt.value; updateSelectColor(intensidadeSelect);}
+  });
+
+  // Novo registro
+  btnNovo.onclick = ()=>{
+    document.querySelectorAll("input,textarea").forEach(i=>i.value="");
+    fotosInput.value = "";
+    document.getElementById("data").value = new Date().toISOString().split("T")[0];
+    document.getElementById("coords").value = "-10.440630, -48.339722";
+    document.getElementById("hora").value = new Date().toISOString().slice(11,16);
+    abrirForm(true);
+  };
+
+  btnCancelar.onclick = fecharForm;
+
+  // Salvar registro
+  btnSalvar.onclick = ()=>{
+    const registro = {
+      data:data.value, talhao:talhao.value, cultura:cultura.value,
+      p1:p1.value, d1:d1.value, p2:p2.value, d2:d2.value,
+      p3:p3.value, d3:d3.value, p4:p4.value, d4:d4.value,
+      sintoma:sintomaObservado.value,
+      severidade:severidadeInput.value,
+      intensidade:intensidadeInput.value,
+      area:area.value, coords:coords.value, hora:hora.value,
+      clima:clima.value, responsaveis:responsaveis.value,
+      obs:obs.value
+    };
+
+    if(editando!==null){
+      registros[editando]=registro;
+      toastMsg("Registro atualizado!");
+    }else{
+      registros.push(registro);
+      toastMsg("Registro salvo!");
+    }
+
+    salvarLocal();
+    renderTabela();
+    fecharForm();
+    fotosInput.value="";
+  };
+
+  // Editar registro
+  lista.onclick = e=>{
+    if(e.target.classList.contains("chk")) return;
+    const tr=e.target.closest("tr");
+    if(!tr) return;
+
+    editando=Number(tr.dataset.id);
+    const r=registros[editando];
+
+    document.getElementById("sintomaObservado").value = r.sintoma;
+    document.getElementById("severidade").value = r.severidade;
+    document.getElementById("intensidade").value = r.intensidade;
+
+
+    severidadeInput.value = r.severidade;
+    intensidadeInput.value = r.intensidade;
+
+    severidadeSelect.value = r.severidade;
+    intensidadeSelect.value = r.intensidade;
+    updateSelectColor(severidadeSelect);
+    updateSelectColor(intensidadeSelect);
+
+    abrirForm(false);
+    fotosInput.value="";
+  };
+
+  // Seleção múltipla
+  document.getElementById("checkTodos").onclick=()=>{
+    const checkAll = document.getElementById("checkTodos").checked;
+    document.querySelectorAll(".chk").forEach(i=>i.checked=checkAll);
+    atualizarBotaoExcluir();
+  };
+  document.addEventListener("change", e=>{
+    if(e.target.classList.contains("chk")) atualizarBotaoExcluir();
+  });
+  function atualizarBotaoExcluir(){
+    const ativo = [...document.querySelectorAll(".chk")].some(x=>x.checked);
+    btnExcluirSel.disabled = !ativo;
+    btnExcluirSel.classList.toggle("ativo",ativo);
+  }
+
+  btnExcluirSel.onclick = ()=>{
+  showConfirm("Deseja realmente excluir os registros selecionados?", ()=>{
+    const ids = [...document.querySelectorAll(".chk:checked")].map(chk=>Number(chk.closest("tr").dataset.id));
+    registros = registros.filter((_,i)=>!ids.includes(i));
+    salvarLocal(); 
+    renderTabela(); 
+    toastMsg("Registros excluídos!", true);
+  });
+};
+
+
+  btnExcluir.onclick = ()=>{
+  if(editando===null) return;
+  showConfirm("Deseja realmente excluir este registro?", ()=>{
+    registros.splice(editando,1);
+    salvarLocal(); 
+    renderTabela(); 
+    fecharForm(); 
+    toastMsg("Registro excluído!", true);
+  });
+};
+
+
+  // Render tabela
+  function renderTabela(){
+    lista.innerHTML="";
+    registros.forEach((r,i)=>{
+      const tr=lista.insertRow();
+      tr.dataset.id=i;
+      tr.innerHTML=`
+        <td><input type="checkbox" class="chk"></td>
+        <td>${r.data}</td>
+        <td>${r.talhao}</td>
+        <td>${r.cultura}</td>
+        <td>${r.sintoma}</td>
+        <td>${r.severidade}</td>
+        <td>${r.intensidade}</td>
+        <td>${r.area}</td>`;
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", renderTabela);
+
+  function abrirForm(novo=true){
+  lista.closest(".table-container").style.display = "none"; // esconde a tabela
+  formBox.style.display="block";
+  btnExcluir.style.display = novo?"none":"inline-block";
+}
+
+function fecharForm(){
+  formBox.style.display="none";
+  lista.closest(".table-container").style.display = "block"; // mostra a tabela
+  editando=null;
+}
+const confirmModal = document.getElementById("confirmModal");
+const confirmText = document.getElementById("confirmText");
+const confirmYes = document.getElementById("confirmYes");
+const confirmNo = document.getElementById("confirmNo");
+
+let pendingAction = null; // armazena a função que será executada se confirmar
+
+// Mostrar modal
+function showConfirm(message, action){
+  confirmText.textContent = message;
+  pendingAction = action;
+  confirmModal.style.display = "flex";
+}
+
+// Fechar modal
+function hideConfirm(){
+  confirmModal.style.display = "none";
+  pendingAction = null;
+}
+
+confirmNo.onclick = hideConfirm;
+
+// Quando clica em Sim
+confirmYes.onclick = ()=>{
+  if(pendingAction) pendingAction();
+  hideConfirm();
+}
+
+
+</script>
+
+</body>
+</html>

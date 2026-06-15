@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Status de Solicitações</title>
+
+  <!-- Bootstrap -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <!-- Ícones -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+<style>
+
+/* ----- ESTILO GERAL DA PÁGINA ----- */
+body {
+  background: #f5f6fa;
+  padding-bottom: 40px;
+}
+
+h2 {
+  color: #2d3436;
+}
+
+/* ----- ESTILO DO CONTROLLER SUPERIOR ----- */
+#controller {
+  background: white;
+  padding: 16px;
+  border-radius: 12px;
+  box-shadow: 0px 3px 10px rgba(0,0,0,0.05);
+  margin-bottom: 20px;
+}
+
+/* ----- BOTÃO EXCLUIR ----- */
+#btnExcluirSelecionados {
+  transition: 0.3s ease;
+}
+
+#btnExcluirSelecionados:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ----- ESTILO DA TABELA ----- */
+.table {
+  background: white;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.table thead {
+  background: #2d3436;
+  color: white;
+}
+
+.table tbody tr:hover {
+  background: #f1f2f6 !important;
+}
+
+/* ----- PRIORIDADE ----- */
+.prioridade-baixa {
+  background: #d9f7e6 !important;
+}
+
+.prioridade-media {
+  background: #fff4d6 !important;
+}
+
+.prioridade-alta {
+  background: #fbe0e0 !important;
+}
+
+/* ----- STATUS ----- */
+.status-select {
+  font-size: 0.85rem;
+}
+
+/* ----- CHECKBOX MAIOR ----- */
+input[type="checkbox"] {
+  transform: scale(1.2);
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- Header externo -->
+<div id="header"></div>
+
+<section class="container my-4">
+
+  <h2 class="fw-bold mb-4">Status de Solicitações</h2>
+
+  <!-- CONTROLLER SUPERIOR -->
+  <div id="controller" class="row g-3 align-items-end">
+
+    <div class="col-md-4">
+      <label class="form-label fw-semibold">Pesquisar</label>
+      <input type="text" id="searchGlobal" class="form-control" placeholder="Buscar...">
+    </div>
+
+    <div class="col-md-3">
+      <label class="form-label fw-semibold">Filtrar Status</label>
+      <select id="filterStatus" class="form-select">
+        <option value="all">Todos os status</option>
+        <option value="Aberto">Aberto</option>
+        <option value="Em andamento">Em andamento</option>
+        <option value="Concluído">Concluído</option>
+      </select>
+    </div>
+
+    <div class="col-md-3">
+      <button id="btnExcluirSelecionados" disabled class="btn btn-danger w-100">
+        <i class="fa-solid fa-trash"></i> Excluir Selecionados
+      </button>
+    </div>
+
+  </div>
+
+  <!-- TABELA -->
+  <div class="table-responsive">
+    <table class="table table-hover align-middle" id="tabelaStatus">
+      <thead>
+        <tr>
+          <th style="width: 40px;"><input type="checkbox" id="checkAll"></th>
+          <th>ID</th>
+          <th>Status</th>
+          <th>Atualização</th>
+          <th>Criação</th>
+          <th>Solicitante</th>
+          <th>Tipo</th>
+          <th>Equipamento</th>
+          <th>Prioridade</th>
+          <th>Histórico</th>
+          <th>Anexos</th>
+          <th>Ações</th>
+        </tr>
+      </thead>
+      <tbody id="listaStatus"></tbody>
+    </table>
+  </div>
+
+  <p class="fw-bold mt-3">Total: <span id="totalCount">0</span> solicitações</p>
+
+</section>
+
+<!-- Modal Detalhes -->
+<div class="modal fade" id="modalDetalhes" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Detalhes da Solicitação</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" id="detalhesConteudo"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Custo -->
+<div class="modal fade" id="modalCusto" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Informar Custo da Manutenção</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body">
+        <label class="form-label">Custo total (R$):</label>
+        <input type="number" class="form-control" id="custoValor" min="0" step="0.01">
+        <input type="hidden" id="custoId">
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-success" id="btnSalvarCusto">Salvar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal CONFIRMAR ANDAMENTO -->
+<div class="modal fade" id="modalConfirmarAndamento" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Iniciar Andamento</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p>Deseja realmente iniciar o andamento desta solicitação?</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" id="btnConfirmarAndamento" class="btn btn-success">Sim, iniciar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- Modal CONFIRMAR EXCLUSÃO -->
+<div class="modal fade" id="modalConfirmarExclusao" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <div class="modal-header bg-danger text-white">
+        <h5 class="modal-title"><i class="fa-solid fa-triangle-exclamation"></i> Confirmar Exclusão</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body">
+        Tem certeza que deseja <b>excluir todas as solicitações selecionadas?</b><br>
+        Esta ação não pode ser desfeita!
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button class="btn btn-danger" id="btnConfirmarExcluir">Excluir</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Modal CONFIRMAR EXCLUSÃO --> <div class="modal fade" id="modalConfirmarExclusao" tabindex="-1"> <div class="modal-dialog"> <div class="modal-content"> <div class="modal-header bg-danger text-white"> <h5 class="modal-title"><i class="fa-solid fa-triangle-exclamation"></i> Confirmar Exclusão</h5> <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button> </div> <div class="modal-body"> Tem certeza que deseja <b>excluir todas as solicitações selecionadas?</b><br> Esta ação não pode ser desfeita! </div> <div class="modal-footer"> <button class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button> <button class="btn btn-danger" id="btnConfirmarExcluir">Excluir</button> </div> </div> </div> </div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+/********** STORAGE **********/
+const STORAGE_KEY = "manutencao_data";
+
+function getData() {
+  return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+}
+
+function saveData(list) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+}
+
+/********** INICIALIZAÇÃO DE DADOS **********/
+
+
+/********** ELEMENTOS **********/
+const tbody = document.querySelector("#listaStatus");
+const totalCount = document.querySelector("#totalCount");
+const searchGlobal = document.querySelector("#searchGlobal");
+const filterStatus = document.querySelector("#filterStatus");
+const btnExcluir = document.getElementById("btnExcluirSelecionados");
+const checkAll = document.getElementById("checkAll");
+
+// Modal de confirmação de andamento
+const modalAndamentoEl = document.getElementById("modalConfirmarAndamento");
+const bsModalAndamento = new bootstrap.Modal(modalAndamentoEl);
+const btnConfirmarAndamento = document.getElementById("btnConfirmarAndamento");
+
+// Variável para guardar o ID da solicitação que vai mudar de status
+let selectedAndamentoId = null;
+
+// Confirmação de mudança para "Em andamento"
+btnConfirmarAndamento.addEventListener("click", () => {
+  if (!selectedAndamentoId) return;
+
+  const data = getData();
+  const item = data.find(x => String(x.id) === String(selectedAndamentoId));
+  if (!item) return;
+
+  item.status = "Em andamento";
+  item.updated = new Date().toLocaleString("pt-BR");
+  if (!item.historico) item.historico = [];
+  item.historico.push(`${item.updated} — Status alterado para: Em andamento`);
+
+  saveData(data);
+  selectedAndamentoId = null;
+  bsModalAndamento.hide();
+  render();
+});
+
+
+/********** RENDER **********/
+function render() {
+  const search = (searchGlobal.value || "").toLowerCase();
+  const statusFilter = filterStatus.value;
+
+  const data = getData();
+  tbody.innerHTML = "";
+
+  const list = data.filter(item => {
+    const txt = (item.id + " " + item.solicitante + " " + item.equipamento + " " + item.prioridade + " " + item.status).toLowerCase();
+    const matchText = txt.includes(search);
+    const matchStatus = statusFilter === "all" || item.status === statusFilter;
+    return matchText && matchStatus;
+  });
+
+  totalCount.textContent = list.length;
+
+  list.forEach(item => {
+    const tr = document.createElement("tr");
+
+    // cores prioridade
+    if (item.prioridade === "Baixa") tr.classList.add("prioridade-baixa");
+    if (item.prioridade === "Média") tr.classList.add("prioridade-media");
+    if (item.prioridade === "Alta") tr.classList.add("prioridade-alta");
+
+    // opções status
+    let op = "";
+    if (item.status === "Aberto") {
+      op += `<option value="Aberto" selected>Aberto</option>`;
+      op += `<option value="Em andamento">Em andamento</option>`;
+    } else if (item.status === "Em andamento") {
+      op += `<option value="Em andamento" selected>Em andamento</option>`;
+      op += `<option value="Concluído">Concluído</option>`;
+    } else {
+      op += `<option value="Concluído" selected>Concluído</option>`;
+    }
+
+    const selectStatus = `
+      <select class="form-select status-select" data-id="${item.id}" ${item.status === "Concluído" ? "disabled" : ""}>
+        ${op}
+      </select>
+    `;
+
+    tr.innerHTML = `
+      <td><input type="checkbox" class="linhaCheck"></td>
+      <td>${item.id}</td>
+      <td>${selectStatus}</td>
+      <td>${item.updated || "-"}</td>
+      <td>${item.data_solicitacao || "-"}</td>
+      <td>${item.solicitante || "-"}</td>
+      <td>${item.tipo || "-"}</td>
+      <td>${item.equipamento || "-"}</td>
+      <td>${item.prioridade}</td>
+      <td>${(item.historico || []).join("<br>") || "-"}</td>
+      <td>${item.anexos ? item.anexos.join("<br>") : "-"}</td>
+      <td><button class="btn btn-sm btn-primary btn-detalhes" data-id="${item.id}">
+        Ver Detalhes
+      </button></td>
+    `;
+
+    tbody.appendChild(tr);
+    tr.querySelector(".linhaCheck").addEventListener("change", atualizarBotao);
+  });
+}
+
+/********** ATUALIZA STATUS COM REGRAS **********/
+tbody.addEventListener("change", function(e){
+  if (!e.target.classList.contains("status-select")) return;
+
+  const id = e.target.dataset.id;
+  const novoStatus = e.target.value;
+  const data = getData();
+  const item = data.find(x => String(x.id) === String(id));
+  if (!item) return;
+
+  // Em andamento
+  if (novoStatus === "Em andamento" && item.status !== "Em andamento") {
+    selectedAndamentoId = id;
+    e.target.value = item.status; // resetar visual
+    bsModalAndamento.show();
+    return;
+  }
+
+  // Concluído
+  if (novoStatus === "Concluído" && item.status !== "Concluído") {
+    document.getElementById("custoId").value = id;
+    e.target.value = item.status; // resetar visual
+    new bootstrap.Modal(document.getElementById("modalCusto")).show();
+    return;
+  }
+
+  // se for apenas Abrir → manter
+  item.status = novoStatus;
+  item.updated = new Date().toLocaleString("pt-BR");
+  if (!item.historico) item.historico = [];
+  item.historico.push(`${item.updated} — Status alterado para: ${novoStatus}`);
+  saveData(data);
+  render();
+});
+
+/********** CUSTOS AO FINALIZAR **********/
+document.getElementById("btnSalvarCusto").addEventListener("click", function () {
+  const id = document.getElementById("custoId").value;
+  const custo = Number(document.getElementById("custoValor").value);
+
+  if (isNaN(custo) || custo < 0) {
+    alert("Informe um valor válido.");
+    return;
+  }
+
+  const data = getData();
+  const item = data.find(x => String(x.id) === String(id));
+
+  item.custo = custo.toFixed(2);
+  item.status = "Concluído";
+  item.data_conclusao = new Date().toLocaleString("pt-BR");
+  if (!item.historico) item.historico = [];
+  item.historico.push(`${item.data_conclusao} — Finalizado com custo de R$ ${item.custo}`);
+
+  saveData(data);
+  bootstrap.Modal.getInstance(document.getElementById("modalCusto")).hide();
+  render();
+});
+
+/********** FUNÇÕES DE BOTÃO EXCLUIR **********/
+function atualizarBotao() {
+  const marcados = document.querySelectorAll(".linhaCheck:checked").length;
+  btnExcluir.disabled = marcados === 0;
+}
+
+btnExcluir.addEventListener("click", () => {
+  tipoExclusao = "selecionados";
+  modalConfirmar.show();
+});
+
+
+document.getElementById("btnConfirmarExcluir").addEventListener("click", () => {
+
+  if (tipoExclusao !== "selecionados") return;
+
+  const data = getData();
+
+  const idsExcluir = Array.from(document.querySelectorAll(".linhaCheck:checked"))
+    .map(chk => chk.closest("tr").children[1].textContent);
+
+  const novaLista = data.filter(item => !idsExcluir.includes(String(item.id)));
+
+  saveData(novaLista);
+
+  modalConfirmar.hide();
+  tipoExclusao = null;
+
+  checkAll.checked = false;
+  btnExcluir.disabled = true;
+  render();
+});
+
+
+/********** CHECK ALL **********/
+checkAll.addEventListener("change", function(){
+  document.querySelectorAll(".linhaCheck").forEach(chk => chk.checked = checkAll.checked);
+  atualizarBotao();
+});
+
+/********** DETALHES **********/
+tbody.addEventListener("click", function(e){
+  if (!e.target.classList.contains("btn-detalhes")) return;
+
+  const id = e.target.dataset.id;
+  const item = getData().find(x => String(x.id) === String(id));
+
+  document.getElementById("detalhesConteudo").innerHTML = `
+    <p><b>ID:</b> ${item.id}</p>
+    <p><b>Solicitante:</b> ${item.solicitante}</p>
+    <p><b>Equipamento:</b> ${item.equipamento}</p>
+    <p><b>Tipo:</b> ${item.tipo}</p>
+    <p><b>Prioridade:</b> ${item.prioridade}</p>
+    <p><b>Descrição:</b> ${item.descricao || "-"}</p>
+    <p><b>Data criação:</b> ${item.data_solicitacao}</p>
+    <p><b>Status:</b> ${item.status}</p>
+    <hr>
+    <h5>Histórico</h5>
+    ${(item.historico || []).join("<br>")}
+  `;
+
+  new bootstrap.Modal("#modalDetalhes").show();
+});
+
+/********** FILTROS E PESQUISA **********/
+searchGlobal.addEventListener("input", render);
+filterStatus.addEventListener("change", render);
+
+/********** INIT **********/
+render();
+loadHeader();
+
+async function loadHeader() {
+  try {
+    const response = await fetch("header.html");
+    const html = await response.text();
+    document.querySelector("#header").innerHTML = html;
+  } catch (err) {}
+}
+
+let tipoExclusao = null; // "individual" | "selecionados"
+
+const modalConfirmar = new bootstrap.Modal(
+  document.getElementById("modalConfirmarExclusao")
+);
+
+
+
+</script>
+
+</body>
+</html>

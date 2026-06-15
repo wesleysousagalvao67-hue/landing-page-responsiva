@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Produtos & Serviços</title>
+
+    <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+
+    <style>
+        body {
+            background: #f5f5f5;
+            padding: 100px;
+        }
+
+        .table-container {
+            background: #fff;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .linha-click {
+            cursor: pointer;
+        }
+
+        .linha-click:hover {
+            background: #e9f5ff !important;
+        }
+
+    thead th {
+        vertical-align: bottom !important;
+    }
+
+    .colFilter {
+        width: 95%;
+        padding: 4px 8px;
+        margin-top: 4px;
+        font-size: 13px;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        outline: none;
+        transition: all 0.2s ease;
+    }
+
+    .colFilter:focus {
+        border-color: #3b82f6;
+        box-shadow: 0 0 4px rgba(59, 130, 246, 0.4);
+    }
+
+    /* Header mais limpo */
+    thead th {
+        padding-bottom: 6px !important;
+        background: #f8fafc;
+        border-bottom: 2px solid #e2e8f0 !important;
+    }
+
+    /* Linhas com leve hover */
+    tbody tr:hover {
+        background: #f1f5f9;
+    }
+
+    /* Inputs mais sutis na tabela estreita */
+    table input[type="text"] {
+        height: 28px;
+    }
+</style>
+
+
+</head>
+
+<body>
+
+    <div id="header"></div>
+
+    <div class="container mt-4">
+
+        <!-- Título + Botões -->
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2><i class="fas fa-boxes"></i> Produtos & Serviços</h2>
+
+            <div>
+                <button class="btn btn-success me-2" onclick="abrirModal(true)">
+                    <i class="fas fa-plus"></i> Novo
+                </button>
+
+                <button id="btnExcluirSel" class="btn btn-danger" disabled>
+                    <i class="fas fa-trash"></i> Excluir Selecionados
+                </button>
+            </div>
+        </div>
+
+        <!-- Tabela -->
+        <div class="table-container">
+            <table class="table table-striped">
+<thead>
+    <tr>
+        <th>
+            <input type="checkbox" id="chkAll" onclick="marcarTodos(this)">
+            <br>
+            <input type="text" class="colFilter" data-col="0" placeholder="Filtrar...">
+        </th>
+
+        <th>
+            Código<br>
+            <input type="text" class="colFilter" data-col="1" placeholder="Filtrar...">
+        </th>
+
+        <th>
+            Descrição<br>
+            <input type="text" class="colFilter" data-col="2" placeholder="Filtrar...">
+        </th>
+
+        <th>
+            Classe<br>
+            <input type="text" class="colFilter" data-col="3" placeholder="Filtrar...">
+        </th>
+
+        <th>
+            Marca<br>
+            <input type="text" class="colFilter" data-col="4" placeholder="Filtrar...">
+        </th>
+
+        <th>
+            Unidade<br>
+            <input type="text" class="colFilter" data-col="5" placeholder="Filtrar...">
+        </th>
+
+        <th>
+            Dose<br>
+            <input type="text" class="colFilter" data-col="6" placeholder="Filtrar...">
+        </th>
+
+        <th>
+            Ativo<br>
+            <input type="text" class="colFilter" data-col="7" placeholder="Filtrar...">
+        </th>
+    </tr>
+</thead>
+
+                <tbody id="tabelaProdutos"></tbody>
+            </table>
+
+        </div>
+    </div>
+
+    <!-- Modal Cadastro -->
+    <div class="modal fade" id="produtoModal" tabindex="-1">
+        <div class="modal-dialog modal-xl modal-dialog-scrollable">
+            <div class="modal-content">
+
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-box"></i> Cadastro de Produto
+                    </h5>
+                    <button type="button" class="btn-close"
+                        data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+                    <form id="formProduto">
+                        <div class="row g-3">
+
+    <!-- Linha 1 -->
+    <div class="col-md-3">
+        <label>Código</label>
+        <input id="inpCodigo" type="text" class="form-control" disabled>
+    </div>
+
+    <div class="col-md-5">
+        <label>Descrição</label>
+        <input id="inpDescricao" type="text" class="form-control">
+    </div>
+
+    <!-- Linha 2 -->
+    <div class="col-md-4">
+        <label>Marca</label>
+        <input id="inpMarca" type="text" class="form-control">
+    </div>
+
+<div class="col-md-4">
+    <label>Unidade</label>
+    <select id="inpUnidade" class="form-select">
+        <option value="">Selecione</option>
+        <option value="LT">LT - Litro</option>
+        <option value="KG">KG - Kilograma</option>
+    </select>
+</div>
+
+    <div class="col-md-4">
+        <label>Dose</label>
+        <input id="inpDose" type="text" class="form-control">
+    </div>
+
+    <!-- Linha 3 -->
+    <div class="col-md-4">
+        <label>Ativo</label>
+        <select id="inpAtivo" class="form-select">
+            <option>Sim</option>
+            <option>Não</option>
+        </select>
+    </div>
+
+    <div class="col-md-4">
+        <label>Dose Mínima</label>
+        <input id="inpDoseMin" type="text" class="form-control">
+    </div>
+
+    <div class="col-md-4">
+        <label>Dose Máxima</label>
+        <input id="inpDoseMax" type="text" class="form-control">
+    </div>
+    
+        <!-- Linha 5 -->
+<div class="col-md-6">
+    <label>Classe</label>
+    <select id="inpClasse" class="form-select">
+    <option value="">Selecione</option>
+    <option>Inseticida</option>
+    <option>Fungicida</option>
+    <option>Herbicida</option>
+    <option>Acaricida</option>
+    <option>Bactericida</option>
+    <option>Nematicida</option>
+    <option>Rodenticida</option>
+    <option>Moluscicida</option>
+    <option>Fumigante</option>
+    <option>Repelente</option>
+    <option>Regulador de Crescimento</option>
+    <option>Adjuvante</option>
+    <option>Microbiológico</option>
+    </select>
+</div>
+
+    <!-- Linha 4 -->
+    <div class="col-md-6">
+        <label>Nº Registro MAPA</label>
+        <input id="inpMapa" type="text" class="form-control" inputmode="numeric" pattern="[0-9]*">
+
+    </div>
+
+    <div class="col-md-6">
+        <label>Ingrediente Ativo</label>
+        <input id="inpIngAtivo" type="text" class="form-control">
+    </div>
+
+    <!-- Linha 5 -->
+<div class="col-md-6">
+    <label>Tipo de Formulação</label>
+    <select id="inpFormulacao" class="form-select">
+        <option value="">Selecione</option>
+        <option>WP</option>
+        <option>SP</option>
+        <option>WG / WDG</option>
+        <option>EC</option>
+        <option>SC</option>
+        <option>SL</option>
+        <option>EW</option>
+        <option>OD</option>
+        <option>GR</option>
+        <option>CS</option>
+        <option>ULV</option>
+    </select>
+</div>
+
+    <div class="col-md-6">
+        <label>Concentração</label>
+        <input id="inpConcentracao" type="text" class="form-control" inputmode="numeric">
+
+    </div>
+
+    <!-- Linha 6 -->
+    <div class="col-md-6">
+        <label>Carência (dias)</label>
+        <input id="inpCarencia" type="text" class="form-control">
+    </div>
+
+    <div class="col-md-6">
+        <label>Grupo Ingrediente Ativo</label>
+        <select id="inpGrupoIngAtivo" class="form-control">
+            <option value="1A">IRAC 1A</option>
+            <option value="1B">IRAC 1B</option>
+            <option value="2A">IRAC 2A</option>
+            <option value="2B">IRAC 2B</option>
+            <option value="3A">IRAC 3A</option>
+            <option value="4A">IRAC 4A</option>
+            <option value="4B">IRAC 4B</option>
+            <option value="4C">IRAC 4C</option>
+            <option value="4D">IRAC 4D</option>
+            <option value="4E">IRAC 4E</option>
+            <option value="5">IRAC 5</option>
+            <option value="6">IRAC 6</option>
+            <option value="7A">IRAC 7A</option>
+            <option value="8A">IRAC 8A</option>
+            <option value="8B">IRAC 8B</option>
+            <option value="8C">IRAC 8C</option>
+            <option value="9B">IRAC 9B</option>
+            <option value="9C">IRAC 9C</option>
+            <option value="10A">IRAC 10A</option>
+            <option value="11A">IRAC 11A</option>
+            <option value="12A">IRAC 12A</option>
+            <option value="12B">IRAC 12B</option>
+            <option value="13">IRAC 13</option>
+            <option value="14">IRAC 14</option>
+            <option value="15">IRAC 15</option>
+            <option value="16">IRAC 16</option>
+            <option value="17">IRAC 17</option>
+            <option value="18">IRAC 18</option>
+            <option value="19">IRAC 19</option>
+            <option value="20">IRAC 20</option>
+            <option value="21">IRAC 21</option>
+            <option value="22A">IRAC 22A</option>
+            <option value="22B">IRAC 22B</option>
+            <option value="23">IRAC 23</option>
+            <option value="24A">IRAC 24A</option>
+            <option value="25">IRAC 25</option>
+            <option value="28">IRAC 28</option>
+            <option value="29">IRAC 29</option>
+            <option value="UN">IRAC UN</option>
+        </select>
+    </div>
+
+    <!-- Linha 7 -->
+
+    <div class="col-md-6">
+    <label>Modo de Ação</label>
+    <select id="inpModoAcao" class="form-select">
+        <option value="1A">IRAC 1A – Inibidores da acetilcolinesterase (Carbamatos)</option>
+        <option value="1B">IRAC 1B – Inibidores da acetilcolinesterase (Organofosforados)</option>
+
+        <option value="2A">IRAC 2A – Antagonistas GABA (Ciclodienos)</option>
+        <option value="2B">IRAC 2B – Antagonistas GABA (Fenilpirazois)</option>
+
+        <option value="3A">IRAC 3A – Moduladores de canais de sódio (Piretroides)</option>
+
+        <option value="4A">IRAC 4A – Agonistas nAChR (Neonicotinoides)</option>
+        <option value="4B">IRAC 4B – Agonistas nAChR (Nicotina)</option>
+        <option value="4C">IRAC 4C – Agonistas nAChR (Sulfoxaminas)</option>
+        <option value="4D">IRAC 4D – Agonistas nAChR (Butenolidas)</option>
+        <option value="4E">IRAC 4E – Agonistas nAChR (Mesoiônicos)</option>
+
+        <option value="5">IRAC 5 – Moduladores alostéricos nAChR (Espinosinas)</option>
+
+        <option value="6">IRAC 6 – Moduladores do canal de cloro (Avermectinas)</option>
+
+        <option value="7A">IRAC 7A – Análogos do hormônio juvenil</option>
+
+        <option value="8A">IRAC 8A – Compostos orgânicos de estanho (inibidores ATP)</option>
+        <option value="8B">IRAC 8B – Compostos inorgânicos (inibidores ATP)</option>
+        <option value="8C">IRAC 8C – Desacopladores da fosforilação oxidativa</option>
+
+        <option value="9B">IRAC 9B – Inibidores da alimentação (Pimetrozina)</option>
+        <option value="9C">IRAC 9C – Inibidores da alimentação (Flonicamida)</option>
+
+        <option value="10A">IRAC 10A – Inibidores do crescimento (Amitraz)</option>
+
+        <option value="11A">IRAC 11A – Toxinas de Bacillus thuringiensis (Bt)</option>
+
+        <option value="12A">IRAC 12A – Inibidores do complexo II (Mitocôndria)</option>
+        <option value="12B">IRAC 12B – Inibidores do complexo II (outros)</option>
+
+        <option value="13">IRAC 13 – Desacopladores da fosforilação oxidativa</option>
+
+        <option value="14">IRAC 14 – Inibidores da síntese de lipídios (membranas)</option>
+
+        <option value="15">IRAC 15 – Inibidores da síntese de quitina (Benziluréias)</option>
+        <option value="16">IRAC 16 – Inibidores da síntese de quitina (Buprofezina)</option>
+        <option value="17">IRAC 17 – Inibidores da síntese de quitina (outros)</option>
+
+        <option value="18">IRAC 18 – Agonistas do receptor da ecdisteroide</option>
+
+        <option value="19">IRAC 19 – Agonistas do receptor de octopamina</option>
+
+        <option value="20">IRAC 20 – Inibidores do complexo III (Mitocôndria)</option>
+
+        <option value="21">IRAC 21 – Inibidores do complexo I (METI)</option>
+
+        <option value="22A">IRAC 22A – Bloqueadores de canais de sódio (Oxadiazinas)</option>
+        <option value="22B">IRAC 22B – Bloqueadores de canais de sódio (Semicarbazonas)</option>
+
+        <option value="23">IRAC 23 – Inibidores da biossíntese de lipídios (ACC)</option>
+
+        <option value="24A">IRAC 24A – Inibidores do transporte mitocondrial</option>
+
+        <option value="25">IRAC 25 – Moduladores do receptor rianodina</option>
+
+        <option value="28">IRAC 28 – Moduladores do receptor rianodina (Diamidas)</option>
+
+        <option value="29">IRAC 29 – Moduladores do canal de cloro (outros)</option>
+
+        <option value="UN">IRAC UN – Modo de ação desconhecido ou não classificado</option>
+
+    </select>
+</div>
+
+
+
+<div class="col-md-6">
+    <label>Classe Periculosidade Ambiental</label>
+    <select id="inpPericAmb" class="form-select">
+        <option value="">Selecione</option>
+        <option>Classe I – Extremamente perigoso</option>
+        <option>Classe II – Muito perigoso</option>
+        <option>Classe III – Perigoso</option>
+        <option>Classe IV – Pouco perigoso</option>
+    </select>
+</div>
+
+    <!-- Linha 8 -->
+<div class="col-md-6">
+    <label>Classificação Toxicidade</label>
+    <select id="inpToxicidade" class="form-select">
+        <option value="">Selecione</option>
+        <option>Classe I – Extremamente tóxico (Vermelha)</option>
+        <option>Classe II – Altamente tóxico (Amarela)</option>
+        <option>Classe III – Moderadamente tóxico (Azul)</option>
+        <option>Classe IV – Pouco tóxico (Verde)</option>
+    </select>
+</div>
+
+
+    <!-- Linha 9 - Observações geral -->
+    <div class="col-md-12">
+        <label>Observação</label>
+        <textarea id="inpObs" class="form-control"></textarea>
+    </div>
+
+</div>
+
+                    </form>
+                </div>
+
+                <div class="modal-footer">
+                    <button class="btn btn-success" onclick="salvarProduto()">Salvar</button>
+                    <button class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button id="btnExcluir" class="btn btn-danger"
+                        onclick="confirmarExcluirIndividual()">Excluir</button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Confirmação -->
+<div class="modal fade" id="modalConfirmExcluir" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+
+      <div class="modal-header bg-danger text-white">
+        <h5 class="modal-title">
+          <i class="fas fa-triangle-exclamation"></i> Confirmar exclusão
+        </h5>
+        <button class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body">
+        <p id="msgConfirmacao" class="mb-0">
+          Deseja realmente excluir?
+        </p>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">
+          Cancelar
+        </button>
+        <button class="btn btn-danger" id="btnConfirmarExcluir">
+          Excluir
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+
+    <!-- TOAST -->
+<div class="toast-container position-fixed top-50 start-50 translate-middle p-3" style="z-index: 4000">
+    <div id="toastFeedback" class="toast align-items-center text-white border-0" role="alert">
+        <div class="d-flex">
+            <div class="toast-body" id="toastMsg"></div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto"data-bs-dismiss="toast"></button>
+        </div>
+    </div>
+</div>
+    <script>
+  // carregar header
+  fetch("header.html")
+    .then(response => response.text())
+    .then(data => {
+      document.getElementById("header").innerHTML = data;
+    })
+    .catch(err => console.error("Erro ao carregar header:", err));
+
+  // dados
+  let registros = JSON.parse(localStorage.getItem("produtos") || "[]");
+  let editando = null;
+  let acaoConfirmada = null;
+
+  const tabela = document.getElementById("tabelaProdutos");
+  const modalEl = document.getElementById("produtoModal");
+  const modal = new bootstrap.Modal(modalEl);
+
+  // gera código ignorando entradas inválidas
+  function gerarCodigo() {
+    const numeros = registros
+      .map(r => parseInt(r.codigo))
+      .filter(n => !isNaN(n) && isFinite(n));
+    const ultimo = numeros.length === 0 ? 0 : Math.max(...numeros);
+    return String(ultimo + 1).padStart(4, "0");
+  }
+
+  function abrirModal(novo) {
+    if (novo) {
+      document.getElementById("inpCodigo").value = gerarCodigo();
+      editando = null;
+      limparCampos();
+      document.getElementById("btnExcluir").style.display = "none";
+    } else {
+      document.getElementById("btnExcluir").style.display = "inline-block";
+    }
+    modal.show();
+  }
+
+  function limparCampos() {
+    // limpa todos exceto o código (se desejar manter código passe um arg)
+    document.querySelectorAll("#formProduto input, #formProduto textarea, #formProduto select")
+      .forEach(el => {
+        if (el.id !== "inpCodigo") el.value = "";
+      });
+    document.getElementById("inpAtivo").value = "Sim";
+  }
+
+function salvarProduto() {
+  const p = {
+    codigo: document.getElementById("inpCodigo").value || gerarCodigo(),
+    descricao: document.getElementById("inpDescricao").value || "",
+    marca: document.getElementById("inpMarca").value || "",
+    unidade: document.getElementById("inpUnidade").value || "",
+    dose: document.getElementById("inpDose").value || "",
+    ativo: document.getElementById("inpAtivo").value || "Sim",
+    classe: document.getElementById("inpClasse").value || "",
+    doseMin: document.getElementById("inpDoseMin").value || "",
+    doseMax: document.getElementById("inpDoseMax").value || "",
+    mapa: document.getElementById("inpMapa").value || "",
+    ingAtivo: document.getElementById("inpIngAtivo").value || "",
+    tipoFormulacao: document.getElementById("inpFormulacao").value || "",
+    concentracao: document.getElementById("inpConcentracao").value || "",
+    carencia: document.getElementById("inpCarencia").value || "",
+    grupoIng: document.getElementById("inpGrupoIngAtivo").value || "",
+    modoAcao: document.getElementById("inpModoAcao").value || "",
+    pericAmb: document.getElementById("inpPericAmb").value || "",
+    toxicidade: document.getElementById("inpToxicidade").value || "",
+    obs: document.getElementById("inpObs").value || ""
+  };
+
+  if (editando === null) {
+    registros.push(p);
+  } else {
+    registros[editando] = p;
+  }
+
+  salvarLocal();
+  renderTabela();
+  mostrarToast("Produto salvo com sucesso!", "success");
+  modal.hide();
+  
+}
+
+
+  // preencher modal para edição usando o índice
+  function editarLinha(index) {
+    const p = registros[index];
+    editando = index;
+
+    // preencher manualmente cada campo (IDs existentes)
+    if (p) {
+      document.getElementById("inpCodigo").value = p.codigo || "";
+      document.getElementById("inpDescricao").value = p.descricao || "";
+      document.getElementById("inpMarca").value = p.marca || "";
+      document.getElementById("inpUnidade").value = p.unidade || "";
+      document.getElementById("inpDose").value = p.dose || "";
+      document.getElementById("inpAtivo").value = p.ativo || "Sim";
+      document.getElementById("inpClasse").value = p.classe || "";
+      document.getElementById("inpDoseMin").value = p.doseMin || "";
+      document.getElementById("inpDoseMax").value = p.doseMax || "";
+      document.getElementById("inpMapa").value = p.mapa || "";
+      document.getElementById("inpIngAtivo").value = p.ingAtivo || "";
+      document.getElementById("inpFormulacao").value = p.tipoFormulacao || "";
+      document.getElementById("inpConcentracao").value = p.concentracao || "";
+      document.getElementById("inpCarencia").value = p.carencia || "";
+      document.getElementById("inpGrupoIngAtivo").value = p.grupoIng || "";
+      document.getElementById("inpModoAcao").value = p.modoAcao || "";
+      document.getElementById("inpPericAmb").value = p.pericAmb || "";
+      document.getElementById("inpToxicidade").value = p.toxicidade || "";
+      document.getElementById("inpObs").value = p.obs || "";
+    }
+
+    abrirModal(false);
+  }
+
+  function marcarTodos(chk) {
+    document.querySelectorAll(".chkSel").forEach(c => c.checked = chk.checked);
+    atualizarBtnExcluirSel();
+  }
+
+  function atualizarBtnExcluirSel() {
+    const selecionados = document.querySelectorAll(".chkSel:checked").length;
+    document.getElementById("btnExcluirSel").disabled = selecionados === 0;
+  }
+
+  document.getElementById("btnExcluirSel").onclick = function () {
+    abrirConfirmacao("Deseja excluir os registros selecionados?", excluirSelecionados);
+  };
+
+  function excluirSelecionados() {
+    let selecionados = [...document.querySelectorAll(".chkSel:checked")]
+      .map(c => Number(c.dataset.index));
+    registros = registros.filter((_, i) => !selecionados.includes(i));
+    salvarLocal();
+    renderTabela();
+    mostrarToast("Produtos selecionados excluídos!", "danger");
+
+  }
+
+  function confirmarExcluirIndividual() {
+    abrirConfirmacao("Deseja excluir este produto?", excluirIndividual);
+  }
+
+  function excluirIndividual() {
+    if (editando !== null) {
+      registros.splice(editando, 1);
+      salvarLocal();
+      renderTabela();
+      mostrarToast("Produto excluído com sucesso!", "danger");
+      modal.hide();
+    }
+  }
+
+
+  function salvarLocal() {
+    localStorage.setItem("produtos", JSON.stringify(registros));
+  }
+
+  function renderTabela() {
+    tabela.innerHTML = "";
+
+    registros.forEach((p, index) => {
+      tabela.innerHTML += `
+        <tr class="linha-click">
+          <td><input type="checkbox" class="chkSel" data-index="${index}" onclick="atualizarBtnExcluirSel()"></td>
+          <td onclick="editarLinha(${index})">${p.codigo || ""}</td>
+          <td onclick="editarLinha(${index})">${p.descricao || ""}</td>
+          <td onclick="editarLinha(${index})">${p.classe || ""}</td>
+          <td onclick="editarLinha(${index})">${p.marca || ""}</td>
+          <td onclick="editarLinha(${index})">${p.unidade || ""}</td>
+          <td onclick="editarLinha(${index})">${p.dose || ""}</td>
+          <td onclick="editarLinha(${index})">${p.ativo || ""}</td>
+        </tr>
+      `;
+    });
+
+    // atualizar estado do "marcar todos" e botão excluir
+    const chkAll = document.getElementById("chkAll");
+    if (chkAll) chkAll.checked = document.querySelectorAll(".chkSel").length > 0 && document.querySelectorAll(".chkSel:checked").length === document.querySelectorAll(".chkSel").length;
+    atualizarBtnExcluirSel();
+  }
+
+  // render inicial
+  renderTabela();
+
+    // FILTRO POR COLUNA
+    document.querySelectorAll(".colFilter").forEach(input => {
+        input.addEventListener("keyup", function () {
+
+            const colIndex = Number(this.dataset.col);
+            const filterValue = this.value.toLowerCase();
+            const rows = document.querySelectorAll("#tabelaProdutos tr");
+
+            rows.forEach(row => {
+                const cell = row.children[colIndex];
+                if (!cell) return;
+
+                const text = cell.textContent.toLowerCase();
+
+                row.style.display = text.includes(filterValue) ? "" : "none";
+            });
+        });
+    });
+
+
+
+
+</script>
+
+
+<script>
+function mascaraDecimalVirgula(input) {
+    input.addEventListener("input", function () {
+        let valor = this.value;
+
+        // remove tudo que não for número ou vírgula
+        valor = valor.replace(/[^0-9,]/g, "");
+
+        // impede mais de uma vírgula
+        const partes = valor.split(",");
+        if (partes.length > 2) {
+            valor = partes[0] + "," + partes.slice(1).join("");
+        }
+
+        // impede começar com vírgula
+        if (valor.startsWith(",")) {
+            valor = "0" + valor;
+        }
+
+        this.value = valor;
+    });
+}
+
+// aplicar máscara
+["inpDose", "inpDoseMin", "inpDoseMax"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) mascaraDecimalVirgula(el);
+});
+</script>
+
+<script>
+function mostrarToast(mensagem, tipo = "success") {
+    const toastEl = document.getElementById("toastFeedback");
+    const toastMsg = document.getElementById("toastMsg");
+
+    // cores
+    toastEl.classList.remove("bg-success", "bg-danger");
+    toastEl.classList.add(tipo === "success" ? "bg-success" : "bg-danger");
+
+    toastMsg.innerHTML = mensagem;
+
+    const toast = new bootstrap.Toast(toastEl, {
+        delay: 1200
+    });
+
+    toast.show();
+}
+</script>
+
+<script>
+function abrirConfirmacao(mensagem, callback) {
+  document.getElementById("msgConfirmacao").innerText = mensagem;
+  acaoConfirmada = callback;
+
+  const modal = new bootstrap.Modal(
+    document.getElementById("modalConfirmExcluir")
+  );
+
+  modal.show();
+}
+
+document.getElementById("btnConfirmarExcluir").onclick = function () {
+  if (acaoConfirmada) {
+    acaoConfirmada();
+    acaoConfirmada = null;
+  }
+
+  const modal = bootstrap.Modal.getInstance(
+    document.getElementById("modalConfirmExcluir")
+  );
+
+  modal.hide();
+};
+</script>
+
+
+</body>
+
+</html>

@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Tipo Ordem Serviço/Atividade</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    /* === layout / visual (mantive seu estilo) === */
+    main { padding:100px 20px; background:#f3f4f6; min-height:100vh; }
+    .page-title { font-size:1.25rem; font-weight:700; color:#1f2937; display:flex; align-items:center; gap:10px; margin-bottom:20px; }
+    .action-buttons { display:flex; gap:10px; margin-bottom:20px; }
+    button { border:none; padding:8px 16px; border-radius:6px; font-weight:500; cursor:pointer; transition:all .2s ease; font-size:.95rem; }
+    .btn-novo { background:#16a34a; color:#fff; }
+    .btn-recarregar { background:#e5e7eb; color:#374151; }
+    .btn-excluir { background:#dc2626; color:#fff; }
+    .btn-excluir-mult { background:#dc2626; color:#fff; }
+    .btn-excluir-mult:disabled { background:#f0f0f0; color:#9f9f9f; cursor:not-allowed; opacity:.55; filter:saturate(0.7); }
+    .table-container { background:#fff; border-radius:8px; box-shadow:0 2px 6px rgba(0,0,0,.1); overflow:hidden; }
+    table { width:100%; border-collapse:collapse; font-size:.95rem; }
+    th, td { text-align:left; padding:10px; border-bottom:1px solid #e5e7eb; vertical-align: middle; }
+    thead th { background:#f9fafb; font-weight:600; color:#374151; }
+    tr:hover td { background:#f9f9f9; }
+    input[type="text"], select, input[type="number"] { width:100%; padding:6px 8px; border:1px solid #d1d5db; border-radius:5px; background:#f9fafb; box-sizing:border-box; font-size:.9rem; }
+    .form-container { display:none; background:#fff; border-radius:8px; box-shadow:0 2px 8px rgba(0,0,0,.15); padding:20px; }
+    .form-buttons { display:flex; gap:10px; margin-bottom:20px; }
+    .btn-salvar { background:#16a34a; color:#fff; }
+    .btn-cancelar { background:#d1d5db; color:#374151; }
+    .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:15px 25px; }
+    label { font-weight:600; color:#374151; font-size:.9rem; display:block; margin-bottom:5px; }
+    /* toast central */
+    .toast { position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); color:#fff; padding:12px 20px; border-radius:8px; opacity:0; transition:opacity .25s ease, transform .25s ease; font-weight:600; z-index:12000; pointer-events:none; min-width:220px; text-align:center; }
+    .toast.show { opacity:1; transform:translate(-50%,-50%) scale(1); pointer-events:auto; }
+    .toast-success { background:#16a34a; } .toast-error { background:#dc2626; }
+    /* modal */
+    .modal-bg { display:none; position:fixed; inset:0; background:rgba(0,0,0,.45); align-items:center; justify-content:center; z-index:11000; }
+    .modal-card { background:#fff; padding:22px; border-radius:10px; width:360px; max-width:calc(100% - 32px); box-shadow:0 8px 28px rgba(0,0,0,.18); text-align:center; }
+    .modal-card h3 { margin:0 0 12px 0; font-size:1.05rem; color:#111827; font-weight:700; }
+    .modal-card p { margin:0 0 18px 0; color:#374151; }
+    .modal-actions { display:flex; justify-content:center; gap:12px; }
+    .modal-actions .btn-excluir, .modal-actions .btn-cancelar { padding:8px 16px; border-radius:8px; }
+    /* checkbox column small */
+    .col-check { width:48px; text-align:center; }
+    @media (max-width:420px) { .modal-card { width:92%; padding:16px; } }
+    .btn-salvar:hover {
+  background-color: #15803d;
+}
+
+.btn-excluir:hover {
+  background-color: #b91c1c;
+}
+
+
+  </style>
+</head>
+<body>
+  <div id="header"></div>
+
+  <main>
+    <div class="page-title"><i class="fas fa-folder"></i> Tipo Ordem Serviço/Atividade</div>
+
+    <div class="action-buttons" id="tabelaButtons">
+      <button class="btn-novo" id="btnNovo"><i class="fas fa-plus"></i> Novo</button>
+      <button class="btn-excluir-mult" id="btnExcluirSelecionados" disabled><i class="fas fa-trash"></i> Excluir Selecionados</button>
+      <button class="btn-recarregar" id="btnRecarregar"><i class="fas fa-rotate-right"></i> Recarregar</button>
+      <button class="btn-recarregar" id="btnCopiar"><i class="fas fa-copy"></i> Copiar para outra empresa</button>
+    </div>
+
+    <div class="table-container" id="ordemTabela">
+      <table>
+        <thead>
+          <tr>
+            <th class="col-check"><input type="checkbox" id="checkAll" aria-label="Selecionar todos"></th>
+            <th>Código<br><input type="text" class="filter-input" data-col="1" placeholder="Filtrar..."></th>
+            <th>Descrição<br><input type="text" class="filter-input" data-col="2" placeholder="Filtrar..."></th>
+            <th>Checklist<br><input type="text" class="filter-input" data-col="3" placeholder="Filtrar..."></th>
+            <th>Ativo<br><input type="text" class="filter-input" data-col="4" placeholder="Filtrar..."></th>
+            <th>Exibir na OS<br><input type="text" class="filter-input" data-col="5" placeholder="Filtrar..."></th>
+            <th>Ordem<br><input type="text" class="filter-input" data-col="6" placeholder="Filtrar..."></th>
+            <th>Preparo<br><input type="text" class="filter-input" data-col="7" placeholder="Filtrar..."></th>
+          </tr>
+        </thead>
+        <tbody id="ordemList"></tbody>
+      </table>
+    </div>
+
+    <div class="form-container" id="ordemForm">
+      <div class="form-buttons">
+        <button class="btn-salvar" id="btnSalvar"><i class="fas fa-check"></i> Salvar</button>
+        <button class="btn-excluir" id="btnExcluir" style="display:none"><i class="fas fa-trash"></i> Excluir</button>
+        <button class="btn-cancelar" id="btnCancelar"><i class="fas fa-rotate-left"></i> Cancelar / Ver lista</button>
+      </div>
+
+      <form id="formDados" class="form-grid" onsubmit="return false;">
+        <div><label>Código</label><input type="text" id="codigo" readonly></div>
+        <div><label>Descrição</label><input type="text" id="descricao"></div>
+        <div><label>Checklist</label><input type="text" id="checklist"></div>
+<div>
+  <label>Ativo</label>
+  <select id="ativo">
+    <option value="">Selecione</option>
+    <option value="Sim">Sim</option>
+    <option value="Não">Não</option>
+  </select>
+</div>
+
+<div>
+  <label>Exibir na OS</label>
+  <select id="exibir">
+    <option value="">Selecione</option>
+    <option value="Sim">Sim</option>
+    <option value="Não">Não</option>
+  </select>
+</div>
+
+
+        <div><label>Ordem</label><input type="number" id="ordem"></div>
+        <div><label>Preparo</label><input type="text" id="preparo"></div>
+      </form>
+    </div>
+  </main>
+
+  <!-- Toast central -->
+  <div id="toast" class="toast" aria-hidden="true"></div>
+
+  <!-- Modal confirmação (reutilizável para único / múltiplo) -->
+  <div class="modal-bg" id="modalConfirm" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <h3 id="modalTitle">Confirmar Exclusão</h3>
+      <p id="modalMessage">Tem certeza que deseja excluir este(s) item(ns)?</p>
+      <div class="modal-actions">
+        <button class="btn-excluir" id="modalConfirmBtn">Excluir</button>
+        <button class="btn-cancelar" id="modalCancelBtn">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* ======================================================
+   PERSISTÊNCIA: localStorage chave
+   ====================================================== */
+const STORAGE_KEY = "tipoOrdemServicos_v1";
+
+/* ELEMENTOS */
+const listaEl = document.getElementById("ordemList");
+const btnNovo = document.getElementById("btnNovo");
+const btnSalvar = document.getElementById("btnSalvar");
+const btnCancelar = document.getElementById("btnCancelar");
+const btnExcluir = document.getElementById("btnExcluir");
+const btnExcluirSelecionados = document.getElementById("btnExcluirSelecionados");
+const btnRecarregar = document.getElementById("btnRecarregar");
+const checkAll = document.getElementById("checkAll");
+const filtros = document.querySelectorAll(".filter-input");
+const toastEl = document.getElementById("toast");
+const modalBg = document.getElementById("modalConfirm");
+const modalTitle = document.getElementById("modalTitle");
+const modalMessage = document.getElementById("modalMessage");
+const modalConfirmBtn = document.getElementById("modalConfirmBtn");
+const modalCancelBtn = document.getElementById("modalCancelBtn");
+
+let dados = [];               // array de objetos {codigo, descricao, checklist, ativo, exibir, ordem, preparo}
+let linhaEditando = null;     // índice no array dados ou null
+let pendingDeleteCallback = null; // função a executar ao confirmar modal
+
+/* -------------------------
+   UTIL: carregar / salvar
+   ------------------------- */
+function loadFromStorage() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    dados = raw ? JSON.parse(raw) : [];
+  } catch (e) {
+    dados = [];
+  }
+}
+
+function saveToStorage() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(dados));
+}
+
+/* -------------------------
+   RENDER TABELA
+   - sem coluna ações
+   - checkbox em primeira coluna
+   - clique na linha (exceto checkbox) => editar
+   ------------------------- */
+function renderTabela() {
+  listaEl.innerHTML = "";
+  dados.forEach((item, idx) => {
+    const tr = document.createElement("tr");
+
+    // checkbox cell
+    const tdCheck = tr.insertCell();
+    tdCheck.className = "col-check";
+    tdCheck.innerHTML = `<input type="checkbox" class="row-check" data-index="${idx}" aria-label="Selecionar linha ${item.codigo}">`;
+
+    // restante das colunas (mantendo índice de col)
+    tr.insertCell().textContent = item.codigo;
+    tr.insertCell().textContent = item.descricao;
+    tr.insertCell().textContent = item.checklist;
+    tr.insertCell().textContent = item.ativo;
+    tr.insertCell().textContent = item.exibir;
+    tr.insertCell().textContent = item.ordem;
+    tr.insertCell().textContent = item.preparo;
+
+    // clique na linha abre editar, EXCETO quando clicar no checkbox
+    tr.addEventListener("click", (e) => {
+      if (e.target && e.target.matches("input[type='checkbox']")) return;
+      editarPorIndice(idx);
+    });
+
+    listaEl.appendChild(tr);
+  });
+
+  // depois de montar, (re)anexa ouvintes das checkboxes
+  attachRowCheckHandlers();
+  updateExcluirSelecionadosEstado();
+}
+
+/* -------------------------
+   attachRowCheckHandlers
+   - atualiza dataset indices também (importante para remoção/ordenação)
+   ------------------------- */
+function attachRowCheckHandlers() {
+  const checks = document.querySelectorAll(".row-check");
+  checks.forEach((cb, i) => {
+    cb.dataset.index = i; // reatribui índice atual
+    cb.removeEventListener("change", rowCheckChangeHandler);
+    cb.addEventListener("change", rowCheckChangeHandler);
+  });
+}
+
+/* handler compartido */
+function rowCheckChangeHandler() {
+  updateExcluirSelecionadosEstado();
+  // Se alguma checkbox foi desmarcada, desmarca 'checkAll'
+  const all = document.querySelectorAll(".row-check");
+  if (all.length === 0) {
+    checkAll.checked = false;
+  } else {
+    const checked = document.querySelectorAll(".row-check:checked");
+    checkAll.checked = (checked.length === all.length);
+  }
+}
+
+/* -------------------------
+   atualizar estado botão Excluir Selecionados
+   ------------------------- */
+function updateExcluirSelecionadosEstado() {
+  const qtd = document.querySelectorAll(".row-check:checked").length;
+  btnExcluirSelecionados.disabled = qtd === 0;
+}
+
+/* -------------------------
+   FILTROS
+   ------------------------- */
+filtros.forEach(inp => {
+  inp.addEventListener("input", () => {
+    const map = {};
+    filtros.forEach(f => {
+      map[f.dataset.col] = f.value.trim().toLowerCase();
+    });
+
+    document.querySelectorAll("#ordemList tr").forEach(tr => {
+      const cells = tr.querySelectorAll("td");
+      let visible = true;
+      // map keys are strings "1","2",...
+      Object.keys(map).forEach(col => {
+        const filter = map[col];
+        if (!filter) return;
+        const cell = cells[Number(col)];
+        const text = cell ? cell.innerText.toLowerCase() : "";
+        if (!text.includes(filter)) visible = false;
+      });
+      tr.style.display = visible ? "" : "none";
+    });
+  });
+});
+
+/* -------------------------
+   GERA PRÓXIMO CÓDIGO
+   - olha dados (armazenados) e não incrementa até salvar
+   ------------------------- */
+function gerarProximoCodigo() {
+  let maior = 0;
+  dados.forEach(d => {
+    const n = parseInt(d.codigo, 10);
+    if (!isNaN(n) && n > maior) maior = n;
+  });
+  // Também considera linhas que estejam visíveis na tabela (caso usuário tenha adicionado sem salvar)
+  // Atualmente, só usamos dados salvos — perfeito.
+  return String(maior + 1).padStart(4, "0");
+}
+
+/* -------------------------
+   CONTROLES: Novo / Editar / Salvar / Cancelar
+   - ao clicar Novo: preenche campo código (readonly) com próximo código **mas NÃO salva**
+   - ao Cancelar: descarta código gerado
+   - ao Salvar: se editar => atualiza; se novo => adiciona dados e salva armazenamento
+   ------------------------- */
+btnNovo.addEventListener("click", () => {
+  linhaEditando = null;
+  document.getElementById("tabelaButtons").style.display = "none";
+  document.getElementById("ordemTabela").style.display = "none";
+  document.getElementById("ordemForm").style.display = "block";
+
+  // limpar inputs (exceto codigo que vamos preencher)
+  document.getElementById("formDados").reset();
+  document.getElementById("codigo").value = gerarProximoCodigo();
+  btnExcluir.style.display = "none";
+});
+
+btnCancelar.addEventListener("click", () => {
+  fecharFormulario();
+});
+
+function fecharFormulario() {
+  document.getElementById("ordemForm").style.display = "none";
+  document.getElementById("ordemTabela").style.display = "block";
+  document.getElementById("tabelaButtons").style.display = "flex";
+  linhaEditando = null;
+  // limpar seleção de checkboxes na tabela (se existir)
+  document.querySelectorAll(".row-check").forEach(cb => cb.checked = false);
+  checkAll.checked = false;
+  updateExcluirSelecionadosEstado();
+}
+
+/* Salvar (novo ou editar) */
+btnSalvar.addEventListener("click", () => {
+  const codigo = document.getElementById("codigo").value.trim();
+  const descricao = document.getElementById("descricao").value.trim();
+  const checklist = document.getElementById("checklist").value.trim();
+  const ativo = document.getElementById("ativo").value.trim();
+  const exibir = document.getElementById("exibir").value.trim();
+  const ordem = document.getElementById("ordem").value.trim();
+  const preparo = document.getElementById("preparo").value.trim();
+
+  if (!codigo || !descricao) {
+    mostrarToast("Preencha os campos obrigatórios!", "error");
+    return;
+  }
+
+  if (!ativo || !exibir) {
+    mostrarToast("Selecione Ativo e Exibir na OS", "error");
+    return;
+  }
+
+  const obj = { codigo, descricao, checklist, ativo, exibir, ordem, preparo };
+
+  if (linhaEditando !== null) {
+    dados[linhaEditando] = obj;
+    saveToStorage();
+    mostrarToast("Registro atualizado!", "success");
+  } else {
+    dados.push(obj);
+    saveToStorage();
+    mostrarToast("Registro adicionado!", "success");
+  }
+
+  renderTabela();
+  fecharFormulario();
+});
+
+
+/* Editar por índice */
+function editarPorIndice(idx) {
+  linhaEditando = idx;
+  const item = dados[idx];
+  if (!item) return;
+  // preencher form
+  document.getElementById("codigo").value = item.codigo;
+  document.getElementById("descricao").value = item.descricao;
+  document.getElementById("checklist").value = item.checklist;
+  document.getElementById("ativo").value = item.ativo;
+  document.getElementById("exibir").value = item.exibir;
+  document.getElementById("ordem").value = item.ordem;
+  document.getElementById("preparo").value = item.preparo;
+
+  document.getElementById("tabelaButtons").style.display = "none";
+  document.getElementById("ordemTabela").style.display = "none";
+  document.getElementById("ordemForm").style.display = "block";
+  btnExcluir.style.display = "inline-block";
+}
+
+/* Botão Excluir (único) - abre modal */
+btnExcluir.addEventListener("click", () => {
+  if (linhaEditando === null) return;
+  abrirModal({
+    title: "Excluir Registro",
+    message: "Deseja realmente excluir este registro?",
+    onConfirm: () => {
+      // remove elemento do array
+      dados.splice(linhaEditando, 1);
+      saveToStorage();
+      renderTabela();
+      mostrarToast("Registro excluído", "error");
+      fecharFormulario();
+    }
+  });
+});
+
+/* -------------------------
+   EXCLUIR SELECIONADOS (múltiplos)
+   - botão principal ao lado de "Novo"
+   ------------------------- */
+btnExcluirSelecionados.addEventListener("click", () => {
+  const selecionados = Array.from(document.querySelectorAll(".row-check:checked")).map(cb => Number(cb.dataset.index));
+  if (!selecionados.length) return;
+
+  abrirModal({
+    title: "Excluir Selecionados",
+    message: `Deseja excluir ${selecionados.length} registro(s)?`,
+    onConfirm: () => {
+      // removemos do maior para o menor índice para evitar re-index issues
+      selecionados.sort((a,b) => b - a).forEach(i => dados.splice(i, 1));
+      saveToStorage();
+      renderTabela();
+      mostrarToast("Registros excluídos", "error");
+    }
+  });
+});
+
+/* -------------------------
+   CHECK ALL
+   ------------------------- */
+checkAll.addEventListener("change", (e) => {
+  const checked = e.target.checked;
+  document.querySelectorAll(".row-check").forEach(cb => cb.checked = checked);
+  updateExcluirSelecionadosEstado();
+});
+
+/* -------------------------
+   MODAL: abrir / fechar / confirmar
+   ------------------------- */
+let callbackOnConfirm = null;
+function abrirModal({ title = "Confirmar", message = "Tem certeza?", onConfirm = null }) {
+  modalTitle.textContent = title;
+  modalMessage.textContent = message;
+  callbackOnConfirm = onConfirm;
+  modalBg.style.display = "flex";
+  modalBg.setAttribute("aria-hidden","false");
+  modalConfirmBtn.focus();
+}
+function fecharModal() {
+  callbackOnConfirm = null;
+  modalBg.style.display = "none";
+  modalBg.setAttribute("aria-hidden","true");
+}
+modalConfirmBtn.addEventListener("click", () => {
+  if (typeof callbackOnConfirm === "function") callbackOnConfirm();
+  fecharModal();
+});
+modalCancelBtn.addEventListener("click", fecharModal);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && modalBg.style.display === "flex") fecharModal();
+});
+modalBg.addEventListener("click", (e) => {
+  if (e.target === modalBg) fecharModal();
+});
+
+/* -------------------------
+   TOAST central (tipo 'success' ou 'error')
+   ------------------------- */
+let toastTimer = null;
+function mostrarToast(msg, tipo = "success") {
+  clearTimeout(toastTimer);
+  toastEl.textContent = msg;
+  toastEl.className = "toast " + (tipo === "error" ? "toast-error" : "toast-success") + " show";
+  toastEl.setAttribute("aria-hidden", "false");
+  toastTimer = setTimeout(() => {
+    toastEl.className = "toast";
+    toastEl.setAttribute("aria-hidden", "true");
+  }, 2200);
+}
+
+/* -------------------------
+   RECARREGAR: recarrega do storage + render
+   ------------------------- */
+btnRecarregar.addEventListener("click", () => {
+  loadFromStorage();
+  renderTabela();
+  mostrarToast("Página recarregada", "success");
+});
+
+/* -------------------------
+   Inicialização
+   - carrega do localStorage e renderiza
+   ------------------------- */
+(function init() {
+  fetch("header.html").then(r => r.text()).then(t => document.getElementById("header").innerHTML = t).catch(()=>{});
+  loadFromStorage();
+  renderTabela();
+})();
+
+
+</script>
+</body>
+</html>
